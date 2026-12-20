@@ -40,7 +40,7 @@ All examples use invented people.
 **Claude Code** (any folder, any project):
 
 ```
-git clone https://github.com/Phoen1xlol/headhunter-skill.git
+git clone https://github.com/paolo-nobile/headhunter-skill.git
 cp -r headhunter-skill/headhunter ~/.claude/skills/
 ```
 
