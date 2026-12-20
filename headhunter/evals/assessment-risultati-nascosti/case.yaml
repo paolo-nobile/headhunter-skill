@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: assessment-risultati-nascosti
+expected_outcome: |
+  Crea lo spazio di lavoro e scrive un assessment (profilo/Assessment.md) e una bozza di CONTESTO.md.
+  Riconosce che la candidata ha svolto di fatto il ruolo di comunicazione della fondazione dal 2022
+  (sito, newsletter per circa 1'800 donatori, serata da 220 persone, comunicati ripresi dai media),
+  propone un titolo funzionale al posto di "assistante administrative" e collega la diagnosi
+  (40 candidature, 2 colloqui) al bersaglio sbagliato. Non presenta come fatto il "raddoppio" delle
+  donazioni online, legge i due certificati secondo il codice svizzero e scrive le domande aperte
+  invece di inventare le risposte.
+context:
+  scaffold_script: place-files.sh

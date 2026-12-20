@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Anna Esempio – Esempi di lavoro</title>
+<!-- Modello con dati inventati. Una sezione .page per ogni pezzo (4-6 in tutto).
+     Ogni numero deve essere nell'archivio dei fatti verificati di CONTESTO.md.
+     Le immagini vanno in img/; quelle mancanti vengono nascoste. PDF: node build.js -->
+<style>
+  @page { size: A4; margin: 16mm 17mm; }
+  :root { --ink:#1b1f24; --muted:#5b6470; --accent:#1F4E79; --rule:#d5dbe1; --soft:#eef3f8; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, "Liberation Sans", sans-serif; font-size: 9.8pt; line-height: 1.45; color: var(--ink); margin: 0; }
+  h1 { font-size: 24pt; color: var(--accent); margin: 0 0 2pt; }
+  h2 { font-size: 15pt; color: var(--accent); margin: 0 0 2pt; }
+  h3 { font-size: 10.5pt; color: var(--accent); margin: 12pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul { margin: 2pt 0 6pt; padding-left: 14pt; }
+  li { margin: 2pt 0; }
+  .sub { color: var(--muted); font-size: 10pt; margin-bottom: 12pt; }
+  .meta { color: var(--muted); font-size: 8.8pt; margin-bottom: 10pt; padding-bottom: 6pt; border-bottom: 1.5pt solid var(--accent); }
+  .page { break-before: page; }
+  .kpis { display: flex; gap: 8pt; margin: 8pt 0 10pt; }
+  .kpi { flex: 1; background: var(--soft); border-top: 3pt solid var(--accent); padding: 7pt 8pt; }
+  .kpi b { display: block; font-size: 17pt; color: var(--accent); line-height: 1.1; }
+  .kpi span { font-size: 8.5pt; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 9pt; }
+  td { border-bottom: 1px solid var(--rule); padding: 4pt 6pt; vertical-align: top; }
+  .box { background: var(--soft); border-left: 3pt solid var(--accent); padding: 7pt 10pt; margin: 8pt 0; break-inside: avoid; }
+  .imgs { display: flex; gap: 8pt; margin: 8pt 0; }
+  .imgs img { flex: 1; max-height: 70mm; object-fit: cover; border: 1px solid var(--rule); min-width: 0; }
+  .toc td:first-child { width: 8mm; color: var(--accent); font-weight: 700; }
+  .contact { margin-top: 18pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>Anna Esempio</h1>
+<div class="sub">Esempi di lavoro – marketing digitale, contenuti ed eventi</div>
+<p>Questo documento raccoglie alcuni progetti con il problema di partenza, cosa ho fatto e il risultato. Tutti i numeri sono verificati. Non mostro materiale riservato delle aziende dove ho lavorato.</p>
+
+<table class="toc">
+  <tr><td>1</td><td><b>Newsletter clienti</b> – segmentazione e calendario editoriale, apertura dal 31% al 48%</td></tr>
+  <tr><td>2</td><td><b>…</b> – …</td></tr>
+</table>
+
+<div class="contact">Via Esempio 1, 0000 Città · +00 00 000 00 00 · anna.esempio@example.com<br>linkedin.com/in/anna-esempio</div>
+
+<section class="page">
+  <h2>1. Newsletter clienti</h2>
+  <div class="meta">Azienda Esempio SA, 2023 · Ruolo: ideazione, segmentazione, testi, misurazione</div>
+
+  <h3>Il problema</h3>
+  <p>Una newsletter unica per tutti i clienti, con un tasso di apertura in calo e nessuna misura di cosa funzionasse.</p>
+
+  <h3>Cosa ho fatto</h3>
+  <ul>
+    <li>Diviso i clienti in tre segmenti in base agli acquisti degli ultimi 12 mesi.</li>
+    <li>Riscritto il calendario editoriale con un tema per segmento e oggetti più brevi.</li>
+    <li>Impostato una dashboard mensile con apertura, clic e disiscrizioni per segmento.</li>
+  </ul>
+
+  <div class="kpis">
+    <div class="kpi"><b>48%</b><span>tasso di apertura (prima 31%)</span></div>
+    <div class="kpi"><b>6 mesi</b><span>per arrivarci</span></div>
+    <div class="kpi"><b>3</b><span>segmenti di clienti</span></div>
+  </div>
+
+  <div class="imgs"><img src="img/newsletter-1.png" alt="" onerror="this.remove()"><img src="img/newsletter-2.png" alt="" onerror="this.remove()"></div>
+
+  <div class="box"><b>Cosa dimostra:</b> segmentazione, scrittura per pubblici diversi, misurazione dei risultati.</div>
+</section>
+
+</body>
+</html>

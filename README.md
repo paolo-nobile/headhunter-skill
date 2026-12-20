@@ -1,0 +1,95 @@
+# Headhunter – a Claude skill for job search
+
+**EN** · A Claude skill (for Claude Code and the Claude apps) that runs a job search the way a top executive-search consultant would, working *for the candidate*: assessment, achievement mining, positioning, local company mapping, tailored CVs and an automated job-ad scan.
+**IT** · Una skill per Claude che conduce una ricerca di lavoro come un headhunter di alto livello che lavora *per il candidato*.
+
+> The skill is written in Italian and talks to each person in their own language. Swiss rules (work certificates, unemployment office, salaries, notice periods) are included; other countries can be added as one file.
+
+---
+
+## English
+
+### What it does
+
+| Phase | Output |
+|---|---|
+| 1. Intake and assessment | hard constraints, search-funnel diagnosis, competency interview, a 12-section executive-search **assessment report** |
+| 2. Achievement mining | every result dug out with 14 probing "lenses", tagged with its source (certificate, written feedback, data, self-reported) |
+| 3. Portfolio | inventory of everything the person produced, what can be shown, a PDF portfolio |
+| 4. Strengths and positioning | skills matrix, strengths backed by independent evidence, work-style profile, distinctive positioning, ready-to-learn pitches |
+| 5. Local market map | companies in the target region scored on 7 criteria for **how likely they are to need this profile**, with careers pages |
+| 6. Documents | ATS-friendly CVs and cover letters (`.docx` + `.pdf`) generated from one source of truth, LinkedIn brief, interview prep |
+| 7. Automation | twice-weekly read-only job-ad scan with A/B/C triage, CVs pre-built for the best matches, monthly application tracker |
+
+### What makes it different
+
+- **One source of truth.** Every fact lives in `CONTESTO.md`; every CV, letter and message is generated from it.
+- **No invented facts.** Numbers, titles and tools must have a source. "Designed" is never written as "ran", a job title never held is never claimed.
+- **Honest, recruiter's-eye view.** It tells the person what a recruiter sees in six seconds, and gives ready-to-use texts instead of advice.
+- **The person stays in control.** It prepares; it never sends applications or messages, and reads job boards only.
+
+### See it in action
+
+All examples use invented people.
+
+- [Assessment of a fictional candidate](esempi/assessment-candidata-inventata/Assessment.md), from her old CV and a few notes ([input](esempi/assessment-candidata-inventata/)). Her CV said "administrative assistant"; the assessment shows that the communication role she took over in 2022, missing from the CV, is her strongest asset, and flags a claim she could not prove yet.
+- [Example CV](esempi/CV_esempio.pdf) · [cover letter](esempi/Lettera_esempio.pdf) · [portfolio](esempi/Portfolio_esempio.pdf) produced by the bundled generator.
+
+### Install
+
+**Claude Code** (any folder, any project):
+
+```
+git clone https://github.com/Phoen1xlol/headhunter-skill.git
+cp -r headhunter-skill/headhunter ~/.claude/skills/
+```
+
+On Windows: `xcopy /E /I headhunter-skill\headhunter "%USERPROFILE%\.claude\skills\headhunter"`.
+
+Then, in an empty folder, ask Claude: *"Use the headhunter skill: I want to start a job search."*
+
+**Claude apps:** download [`headhunter.skill`](headhunter.skill) and upload it where you manage your skills. The guides work everywhere; the document generator needs Node.js, so it runs in Claude Code.
+
+**Requirements for documents:** Node.js; LibreOffice for CV PDFs; Chrome or Edge for the portfolio PDF.
+
+---
+
+## Italiano
+
+### Cosa fa
+
+Sette fasi, ognuna con la sua guida: intake e assessment in stile executive search, scavo dei risultati che la persona dà per scontati, portfolio, forze e posizionamento, mappa delle aziende della regione dove il profilo serve davvero, CV e lettere su misura, scansione automatica degli annunci con registro delle candidature.
+
+### Principi
+
+- Un'unica fonte di verità (`CONTESTO.md`), da cui si generano tutti i documenti.
+- Mai inventare fatti, numeri, titoli o strumenti; ogni fatto ha la sua fonte.
+- Franchezza da headhunter, niente adulazione, testi pronti invece di consigli.
+- La skill prepara, la persona invia: sui portali si legge e basta.
+
+### Installare
+
+In Claude Code: copia la cartella `headhunter` in `~/.claude/skills/` (Windows: `%USERPROFILE%\.claude\skills\`). Poi, in una cartella vuota: *"Usa la skill headhunter: voglio iniziare una ricerca di lavoro."*
+
+Nelle app di Claude: carica il file [`headhunter.skill`](headhunter.skill) dove gestisci le skill.
+
+---
+
+## Structure
+
+```
+headhunter/
+├── SKILL.md                 principles, phases, how to start
+├── references/              one guide per phase + country rules (paesi/svizzera.md)
+├── assets/spazio/           workspace templates, CV/letter/tracker generator, portfolio template
+├── scripts/crea_spazio.js   creates a workspace without overwriting anything
+└── evals/                   test cases (run with `claude plugin eval`)
+```
+
+## Author
+
+Created by **Paolo Nobile** · [LinkedIn](https://www.linkedin.com/in/paolo-nobile-791813135) · built with Claude Code.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: mappa-aziende-regione
+expected_outcome: |
+  Scrive ricerche/Aziende_target.md per la regione di Basilea con portali, aziende raggruppate per
+  settore, priorità e punteggio con il perché, ruoli tipici e link alle pagine carriere dove trovati.
+  Segna come "(verificare)" ciò che non è confermato, cita le fonti e indica i titoli di ruolo da
+  cercare in tedesco e in inglese.

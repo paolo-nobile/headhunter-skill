@@ -1,0 +1,10 @@
+{
+  "name": "cv",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generatore di CV, lettere e registro delle candidature",
+  "dependencies": {
+    "docx": "^9.15.1",
+    "exceljs": "^4.4.0"
+  }
+}
