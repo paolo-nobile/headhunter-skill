@@ -7,6 +7,15 @@
       { "da": 40, "nome": "Da osservare", "cosa_fare": "resta nel giro automatico delle pagine carriere" },
       { "da": 0, "nome": "Fuori lista", "cosa_fare": "nessun tempo da dedicare, salvo novità" }
     ],
+    "livelli": [
+      { "da": 90, "nome": "Quasi utopica", "significato": "Circa 9 su 10 in ogni criterio. Il 100 in pratica non esiste." },
+      { "da": 80, "nome": "Eccezionale", "significato": "Rara: quasi tutti i criteri sono alti e verificati." },
+      { "da": 70, "nome": "Ottima", "significato": "Ha i ruoli giusti e buone condizioni: cerca un contatto." },
+      { "da": 55, "nome": "Buona", "significato": "Può avere ruoli per te, con dei limiti o con dati da scoprire." },
+      { "da": 40, "nome": "Discreta", "significato": "Qualcosa c'è: basta il giro automatico degli annunci." },
+      { "da": 0, "nome": "Debole", "significato": "Poche occasioni per te, o condizioni non adatte." }
+    ],
+    "livelli_nota": "Un dato mancante vale 5 su 10, quindi un'azienda di cui si sa poco non arriva in alto. I numeri piccoli sotto il punteggio dicono quanto può salire o scendere.",
     "gruppi": [
       {
         "nome": "Hanno bisogno di te?",
@@ -57,6 +66,15 @@
       { "da": 55, "nome": "B", "cosa_fare": "decide la persona: c'è un dubbio da sciogliere" },
       { "da": 0, "nome": "C", "cosa_fare": "scartare" }
     ],
+    "livelli": [
+      { "da": 90, "nome": "Quasi utopico", "significato": "Circa 9 su 10 in ogni criterio. Il 100 in pratica non esiste." },
+      { "da": 80, "nome": "Eccezionale", "significato": "Raro: circa 8 su 10 di media, con i requisiti quasi tutti coperti." },
+      { "da": 75, "nome": "Ottimo", "significato": "Copri il necessario: candidati." },
+      { "da": 65, "nome": "Buono", "significato": "Corrisponde bene, ma c'è un dubbio vero da sciogliere." },
+      { "da": 55, "nome": "Possibile", "significato": "Fattibile, con più di un punto debole." },
+      { "da": 0, "nome": "Debole", "significato": "Manca qualcosa di importante, oppure è chiuso o lo hai escluso." }
+    ],
+    "livelli_nota": "Non serve arrivare a 90: da 75 in su conviene già candidarsi. Il punteggio dice quanto il posto ti corrisponde, non quante probabilità hai di essere assunto.",
     "gruppi": [
       {
         "nome": "Requisiti",

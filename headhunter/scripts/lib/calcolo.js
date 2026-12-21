@@ -18,6 +18,10 @@ function controllaCriteri(criteri) {
   for (const sezione of ["aziende", "annunci"]) {
     const s = criteri[sezione].gruppi.flatMap((g) => g.criteri).reduce((t, c) => t + c.peso, 0);
     if (Math.abs(s - 100) > 0.001) throw new Error(`criteri.json: i pesi di "${sezione}" sommano a ${s}, devono fare 100.`);
+    // La legenda (facoltativa) deve seguire le fasce, altrimenti "Ottimo" potrebbe coprire sia un A sia un B
+    const { livelli, fasce } = criteri[sezione];
+    const fuori = livelli ? fasce.filter((f) => !livelli.some((l) => l.da === f.da)) : [];
+    if (fuori.length) throw new Error(`criteri.json: in "${sezione}" la fascia ${fuori.map((f) => `${f.nome} (da ${f.da})`).join(", ")} non ha un livello della legenda che inizia allo stesso punto.`);
   }
 }
 
@@ -101,7 +105,8 @@ function valuta(scheda, sezione, contesto = {}) {
   const chiudi = (x) => Math.max(1, Math.min(massimo, Math.round(su100(x))));
   const punteggio = chiudi(somma), prima = Math.max(1, Math.round(su100(somma)));
   const fascia = sezione.fasce.find((f) => punteggio >= f.da);
-  return { ...scheda, requisiti, punteggio, prima_dei_tetti: prima, da: chiudi(basso), a: chiudi(alto), affidabilita: Math.round((noto / (peso || 1)) * 100), fascia: fascia.nome, cosa_fare: fascia.cosa_fare, gruppi, tetti_applicati: tetti.filter((t) => t.massimo < prima), altri_limiti: tetti.filter((t) => t.massimo >= prima), da_sapere: daSapere, avvisi };
+  const livello = (sezione.livelli || []).find((l) => punteggio >= l.da);
+  return { ...scheda, requisiti, punteggio, prima_dei_tetti: prima, da: chiudi(basso), a: chiudi(alto), affidabilita: Math.round((noto / (peso || 1)) * 100), fascia: fascia.nome, livello: livello?.nome || "", cosa_fare: fascia.cosa_fare, gruppi, tetti_applicati: tetti.filter((t) => t.massimo < prima), altri_limiti: tetti.filter((t) => t.massimo >= prima), da_sapere: daSapere, avvisi };
 }
 
 module.exports = { controllaCriteri, daStelle, valuta };

@@ -17,7 +17,7 @@ function rigaCriterio(c) {
   return `<tr><td>${e(c.nome)}<small>${e(c.usato_da || "")}</small></td><td>${mancante ? "" : barra(c.voto * 10, `${n1(c.voto)} su 10`)}</td><td class="num">${voto}</td><td class="num">${c.punti === null ? "–" : `${n1(c.punti)} / ${c.peso}`}</td><td class="prova">${c.nd ? "Dato mancante: conta 5 su 10. " : ""}${e(c.prova || "")}${fonte}</td></tr>`;
 }
 
-function scheda(x, tipo) {
+function scheda(x, tipo, sezione) {
   const annuncio = tipo === "annunci";
   const nome = annuncio ? x.titolo : x.nome;
   const sotto = [annuncio ? x.azienda : x.settore, x.luogo, annuncio ? x.stipendio : "", annuncio ? x.stato : ""].filter(Boolean).map(e).join(" · ");
@@ -31,8 +31,8 @@ function scheda(x, tipo) {
   const tetto = x.tetti_applicati.length
     ? `<p class="tetto"><b>⚠ Punteggio limitato.</b> Sarebbe ${x.prima_dei_tetti}, ma ${x.tetti_applicati.map((t) => `${e(t.nome)} (massimo ${t.massimo})`).join("; ")}.</p>` : x.altri_limiti.length ? `<p class="tetto"><b>⚠ Pesa più del resto:</b> ${x.altri_limiti.map((t) => e(t.nome)).join("; ")}.</p>` : "";
   const sapere = x.da_sapere.map((t) => `<p class="tetto"><b>Da sapere.</b> ${e(t)}.</p>`).join("");
-  return `<details class="scheda" data-fascia="${e(x.fascia)}" data-punti="${x.punteggio}" data-nome="${e(nome.toLowerCase())}" data-cerca="${e(cerca)}">
-<summary><span class="voto"><strong>${x.punteggio}</strong><small>${x.da}–${x.a}</small></span><span class="chi"><span class="titolo">${e(nome)}</span><small>${sotto}</small></span><span class="fascia">${annuncio ? "Match " : ""}${e(x.fascia)}</span><span class="gruppi g${x.gruppi.length}">${gruppi}</span></summary>
+  return `<details class="scheda${classe(sezione, x.livello)}" data-fascia="${e(x.fascia)}" data-punti="${x.punteggio}" data-nome="${e(nome.toLowerCase())}" data-cerca="${e(cerca)}">
+<summary><span class="voto"><strong>${x.punteggio}</strong><small>${x.da}–${x.a}</small></span><span class="chi"><span class="titolo">${e(nome)}</span><small>${sotto}</small></span><span class="fascia">${annuncio ? "Match " : ""}${e(x.fascia)}${x.livello ? `<small>${e(x.livello)}</small>` : ""}</span><span class="gruppi g${x.gruppi.length}">${gruppi}</span></summary>
 <div class="corpo">${x.cosa_fa ? `<p>${e(x.cosa_fa)}</p>` : ""}${(x.ruoli || []).length ? `<p><b>Ruoli da cercare:</b> ${x.ruoli.map(e).join(", ")}</p>` : ""}${x.note ? `<p>${e(x.note)}</p>` : ""}
 <p class="azione"><b>Cosa fare:</b> ${e(x.cosa_fare)}. <span>${collegamenti}</span></p>
 ${tetto}${sapere}${requisiti}<h4>Come si arriva a ${x.punteggio}</h4>
@@ -40,10 +40,25 @@ ${tetto}${sapere}${requisiti}<h4>Come si arriva a ${x.punteggio}</h4>
 <p class="nota">Dati certi: ${x.affidabilita}% del peso. L'intervallo ${x.da}–${x.a} mostra dove può arrivare il punteggio quando si verificano stime e dati mancanti.${x.aggiornato ? ` Valutato il ${e(data(x.aggiornato))}.` : ""}</p></div></details>`;
 }
 
-function elenco(lista, tipo, fasce, vuoto) {
+// La scala dei punteggi, dal basso verso l'alto, con quante schede ci sono in ogni gradino.
+// La classe l1-l6 dà a legenda e righe lo stesso colore.
+const classe = (sezione, nome) => { const i = (sezione.livelli || []).findIndex((l) => l.nome === nome); return i < 0 ? "" : ` l${Math.max(1, 6 - i)}`; };
+function legenda(lista, sezione, tipo) {
+  const L = sezione.livelli || [];
+  if (!L.length) return "";
+  const cosa = tipo === "annunci" ? ["annuncio", "annunci"] : ["azienda", "aziende"];
+  const gradini = L.map((l, i) => {
+    const n = lista.filter((x) => x.livello === l.nome).length, fascia = sezione.fasce.find((f) => l.da >= f.da);
+    return `<li class="${classe(sezione, l.nome).trim()}"><i></i><b>${Math.max(1, l.da)}–${i ? L[i - 1].da - 1 : 100}</b><strong>${e(l.nome)}</strong><span>${e(l.significato)}</span><small>${tipo === "annunci" ? "Match " : ""}${e(fascia.nome)} · ${n ? `${n} ${cosa[n === 1 ? 0 : 1]}` : "nessun" + (tipo === "annunci" ? " annuncio" : "a azienda")}</small></li>`;
+  }).reverse();
+  return `<div class="legenda" role="group" aria-label="Legenda dei punteggi"><h2>Come leggere i punteggi</h2><ol>${gradini.join("")}</ol>${sezione.livelli_nota ? `<p>${e(sezione.livelli_nota)}</p>` : ""}</div>`;
+}
+
+function elenco(lista, tipo, sezione, vuoto) {
+  const fasce = sezione.fasce;
   if (!lista.length) return `<p class="vuoto">${vuoto}</p>`;
-  return `<div class="filtri"><label>Cerca <input type="search" data-filtro="cerca" placeholder="nome, luogo, settore"></label><label>Fascia <select data-filtro="fascia"><option value="">tutte</option>${fasce.map((f) => `<option>${e(f.nome)}</option>`).join("")}</select></label><label>Ordina <select data-filtro="ordine"><option value="punti">per punteggio</option><option value="nome">per nome</option></select></label><output></output></div>
-<div class="lista">${lista.map((x) => scheda(x, tipo)).join("\n")}</div>`;
+  return `${legenda(lista, sezione, tipo)}<div class="filtri"><label>Cerca <input type="search" data-filtro="cerca" placeholder="nome, luogo, settore"></label><label>Fascia <select data-filtro="fascia"><option value="">tutte</option>${fasce.map((f) => `<option>${e(f.nome)}</option>`).join("")}</select></label><label>Ordina <select data-filtro="ordine"><option value="punti">per punteggio</option><option value="nome">per nome</option></select></label><output></output></div>
+<div class="lista">${lista.map((x) => scheda(x, tipo, sezione)).join("\n")}</div>`;
 }
 
 function territorio(c) {
@@ -82,8 +97,8 @@ ${blocco(criteri.annunci, "Annunci")}${blocco(criteri.aziende, "Aziende")}`;
 }
 
 const STILE = `
-:root{color-scheme:light;--fondo:#f6f7f9;--carta:#fff;--testo:#191919;--quieto:#5d6166;--linea:#e1e4e8;--pieno:#257de0;--vuoto:#dbe9fb;--link:#1b64be;--avviso:#fff5dd;--avviso-linea:#e3b341}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#121314;--carta:#191919;--testo:#efefef;--quieto:#a6a9ad;--linea:#303336;--pieno:#338ced;--vuoto:#1c3352;--link:#84b9f3;--avviso:#2e2714;--avviso-linea:#8a6a1b}}
+:root{color-scheme:light;--fondo:#f6f7f9;--carta:#fff;--testo:#191919;--quieto:#5d6166;--linea:#e1e4e8;--pieno:#257de0;--vuoto:#dbe9fb;--link:#1b64be;--avviso:#fff5dd;--avviso-linea:#e3b341;--l1:#84b9f3;--l2:#519ced;--l3:#257de0;--l4:#1b60b6;--l5:#0f4a96;--l6:#0a3166}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#121314;--carta:#191919;--testo:#efefef;--quieto:#a6a9ad;--linea:#303336;--pieno:#338ced;--vuoto:#1c3352;--link:#84b9f3;--avviso:#2e2714;--avviso-linea:#8a6a1b;--l1:#1757ac;--l2:#2370cd;--l3:#3f94ef;--l4:#74b0f2;--l5:#a5ccf8;--l6:#d6e8fd}}
 *{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--testo);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
 main,header{max-width:1120px;margin:0 auto;padding:0 20px}header{padding-top:28px}h1{font-size:26px;line-height:1.2;margin:0 0 4px}h3{font-size:17px;margin:28px 0 8px}h4{font-size:14px;margin:18px 0 6px}
 small{color:var(--quieto);font-size:12.5px}a{color:var(--link)}code{font-size:.92em}
@@ -92,11 +107,15 @@ nav button{font:inherit;color:var(--quieto);background:none;border:0;border-bott
 :focus-visible{outline:2px solid var(--pieno);outline-offset:2px}
 .filtri{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.filtri label{font-size:13px;color:var(--quieto)}
 .filtri input,.filtri select{font:inherit;font-size:14px;color:var(--testo);background:var(--carta);border:1px solid var(--linea);border-radius:6px;padding:6px 8px;margin-left:4px}.filtri output{font-size:13px;color:var(--quieto)}
-.scheda{background:var(--carta);border:1px solid var(--linea);border-radius:10px;margin-bottom:8px}.scheda[hidden]{display:none}
+.l1{--liv:var(--l1)}.l2{--liv:var(--l2)}.l3{--liv:var(--l3)}.l4{--liv:var(--l4)}.l5{--liv:var(--l5)}.l6{--liv:var(--l6)}
+.legenda{background:var(--carta);border:1px solid var(--linea);border-radius:10px;padding:14px 16px;margin:0 0 16px}.legenda h2{font-size:15px;margin:0 0 10px}.legenda p{margin:12px 0 0;font-size:13px;color:var(--quieto);max-width:100ch}
+.legenda ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}.legenda li{display:flex;flex-direction:column;padding-right:10px}.legenda i{height:10px;background:var(--liv);margin:0 -10px 8px 0}.legenda li:first-child i{border-radius:5px 0 0 5px}.legenda li:last-child{padding-right:0}.legenda li:last-child i{border-radius:0 5px 5px 0;margin-right:0}
+.legenda b{font-size:18px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}.legenda strong{font-size:14px;font-weight:600}.legenda span{font-size:12.5px;line-height:1.4;color:var(--quieto);margin:2px 0 6px}.legenda small{margin-top:auto;font-size:12.5px;color:var(--testo)}
+.scheda{background:var(--carta);border:1px solid var(--linea);border-left:6px solid var(--liv,var(--linea));border-radius:10px;margin-bottom:8px}.scheda[hidden]{display:none}
 summary{display:grid;grid-template-columns:72px minmax(0,1.3fr) 104px minmax(0,1.6fr);gap:16px;align-items:center;padding:12px 16px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
 .voto{display:flex;flex-direction:column;align-items:center;line-height:1.1}.voto strong{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums}
 .chi{display:flex;flex-direction:column;min-width:0}.titolo{font-weight:600;overflow-wrap:anywhere}
-.fascia{font-size:12.5px;font-weight:600;border:1px solid var(--linea);border-radius:99px;padding:3px 10px;text-align:center;white-space:nowrap}
+.fascia{font-size:12.5px;font-weight:600;border:1px solid var(--linea);border-radius:10px;padding:3px 8px;text-align:center;white-space:nowrap;line-height:1.35}.fascia small{display:block;font-weight:400}
 .gruppi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}.gruppi.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.gruppi small{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .riga{display:flex;align-items:center;gap:8px}.riga b{font-size:12.5px;font-weight:600;min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
 .barra{display:block;flex:1;min-width:60px;height:8px;border-radius:4px;background:var(--vuoto);overflow:hidden}.barra i{display:block;height:100%;background:var(--pieno);border-radius:0 4px 4px 0}
@@ -108,7 +127,7 @@ td small{display:block}.num{text-align:right;white-space:nowrap;font-variant-num
 .req{list-style:none;padding:0;margin:0}.req li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--linea);font-size:14px}.req b{font-weight:600;white-space:nowrap}.req em{display:block;font-style:normal;color:var(--quieto);font-size:13px}
 .cifre{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.cifre div{background:var(--carta);border:1px solid var(--linea);border-radius:10px;padding:14px 16px}.cifre strong{display:block;font-size:26px;font-weight:650;line-height:1.2}.cifre span{font-size:13px;color:var(--quieto)}
 .vuoto{background:var(--carta);border:1px dashed var(--linea);border-radius:10px;padding:24px;color:var(--quieto)}footer{height:48px}
-@media (max-width:760px){summary{grid-template-columns:60px minmax(0,1fr);gap:8px 12px}.fascia{grid-column:2;justify-self:start}.gruppi{grid-column:1/-1}.voto strong{font-size:26px}}
+@media (max-width:760px){.legenda ol{grid-template-columns:1fr;gap:10px}.legenda li{display:grid;grid-template-columns:10px 62px minmax(0,1fr);column-gap:10px;padding:0}.legenda i,.legenda li:first-child i,.legenda li:last-child i{grid-row:1/4;height:auto;margin:0;border-radius:5px}.legenda b{grid-row:1/4;font-size:16px}.legenda strong,.legenda span,.legenda small{grid-column:3}.legenda span{margin:0}summary{grid-template-columns:60px minmax(0,1fr);gap:8px 12px}.fascia{grid-column:2;justify-self:start}.gruppi{grid-column:1/-1}.voto strong{font-size:26px}}
 @media print{nav,.filtri{display:none}section[hidden]{display:block!important}}`;
 
 const CODICE = `
@@ -135,8 +154,8 @@ for(const i of document.querySelectorAll('[data-tabella]')){
 
 module.exports = ({ az, an, censimento, criteri, data: giorno }) => {
   const schede = [
-    ["annunci", `Annunci (${an.length})`, elenco(an, "annunci", criteri.annunci.fasce, "Nessun annuncio valutato: arriveranno con la prima scansione.")],
-    ["aziende", `Aziende (${az.length})`, elenco(az, "aziende", criteri.aziende.fasce, "Nessuna azienda valutata: si parte dal censimento del territorio.")],
+    ["annunci", `Annunci (${an.length})`, elenco(an, "annunci", criteri.annunci, "Nessun annuncio valutato: arriveranno con la prima scansione.")],
+    ["aziende", `Aziende (${az.length})`, elenco(az, "aziende", criteri.aziende, "Nessuna azienda valutata: si parte dal censimento del territorio.")],
     ["territorio", "Territorio", territorio(censimento)],
     ["metodo", "Come si calcola", metodo(criteri)],
   ];

@@ -182,6 +182,19 @@ In `altri_nomi` metti i nomi con cui l'azienda firma gli annunci: servono a coll
 - **`ricerche/Cruscotto.html`**, da aprire nel browser: annunci, aziende e territorio, con filtri; ogni riga si apre nei singoli voti, nei punti e nelle fonti;
 - **`ricerche/Classifica.md`**, la stessa cosa in testo, per le sessioni successive e per Git.
 
+In cima alle due liste c'è la **legenda**, con quante schede ci sono in ogni gradino:
+
+| Annunci | | Aziende | |
+|---|---|---|---|
+| 90-100 | quasi utopico | 90-100 | quasi utopica |
+| 80-89 | eccezionale | 80-89 | eccezionale |
+| 75-79 | ottimo (inizia il match A) | 70-79 | ottima (inizia la priorità 1) |
+| 65-74 | buono | 55-69 | buona |
+| 55-64 | possibile (inizia il match B) | 40-54 | discreta |
+| 1-54 | debole | 1-39 | debole |
+
+Usa queste parole anche in chat: chi legge "74" pensa a un voto scolastico e lo trova mediocre, mentre qui è un buon annuncio. Un 80 chiede circa 8 su 10 in ogni criterio con i requisiti quasi tutti coperti, un 90 circa 9 su 10 ovunque; il 100 vorrebbe tutti 10, azienda compresa. Con un solo dato importante mancante, come lo stipendio, anche una persona perfetta per il posto si ferma a circa 94. I testi stanno in `criteri.json` (`livelli` e `livelli_nota`): se sposti una fascia, sposta anche il livello che inizia allo stesso punto, altrimenti lo script si ferma e te lo dice.
+
 Quando presenti un punteggio, di' sempre tre cose: **il numero con l'intervallo**, **cosa lo alza e cosa lo abbassa**, **cosa fare**. Se c'è qualcosa da chiarire o uno stipendio ignoto, aggiungi la domanda. Per esempio:
 
 > Alpenglas, responsabile comunicazione: 67 (52–81), match B. Le mansioni le hai già fatte quasi tutte; ti frena il tedesco, un livello sotto. L'intervallo è largo perché mancano due dati: hai mai gestito un budget? E lo stipendio non è indicato: se è sotto il tuo minimo, il punteggio scende a 50. Prima di candidarti chiederei la fascia all'azienda.

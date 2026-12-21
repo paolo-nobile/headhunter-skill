@@ -36,6 +36,7 @@ const fileCensimento = path.join(dati, "censimento.csv");
 const censimento = fs.existsSync(fileCensimento) ? leggiCsv(fileCensimento) : [];
 
 // ---------- Classifica.md ----------
+const scala = (s) => (s.livelli ? ["Come leggerli: " + s.livelli.map((l, i) => `**${Math.max(1, l.da)}–${i ? s.livelli[i - 1].da - 1 : 100}** ${l.nome.toLowerCase()}`).join(" · ") + `. ${s.livelli_nota || ""}`, ""] : []);
 const n1 = (x) => (Math.round(x * 10) / 10).toString().replace(".", ",");
 const cella = (s) => String(s ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
 const link = (t, u) => (/^https?:\/\//.test(u || "") ? `[${cella(t)}](${u})` : cella(t));
@@ -66,9 +67,9 @@ function dettaglio(x, titolo) {
 const md = [
   `# Classifica – ${oggi()}`, "",
   "File generato da `punteggi.js`: non modificarlo a mano. I voti stanno in `ricerche/dati/`, i pesi in `ricerche/dati/criteri.json`. Tra parentesi l'intervallo in cui può muoversi il punteggio, vista la parte stimata o mancante.", "",
-  `## Annunci (${an.length})`, "",
+  `## Annunci (${an.length})`, "", ...scala(criteri.annunci),
   an.length ? tabella(an, criteri.annunci, ["Ruolo", "Azienda", "Luogo", "Stato"], (x) => [link(x.titolo, x.link), cella(x.azienda), cella(x.luogo), cella(x.stato)]) : "Nessun annuncio valutato.", "",
-  `## Aziende (${az.length})`, "",
+  `## Aziende (${az.length})`, "", ...scala(criteri.aziende),
   az.length ? tabella(az, criteri.aziende, ["Azienda", "Luogo", "Carriere"], (x) => [link(x.nome, x.sito), cella(x.luogo), x.carriere ? link("pagina", x.carriere) : "–"]) : "Nessuna azienda valutata.", "",
   "---", "", "# Dettaglio dei voti", "",
   "## Annunci", "", ...an.map((x) => dettaglio(x, `${x.titolo}, ${x.azienda}`)),

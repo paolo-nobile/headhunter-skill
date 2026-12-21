@@ -4,6 +4,8 @@ File generato da `punteggi.js`: non modificarlo a mano. I voti stanno in `ricerc
 
 ## Annunci (3)
 
+Come leggerli: **90–100** quasi utopico · **80–89** eccezionale · **75–79** ottimo · **65–74** buono · **55–64** possibile · **1–54** debole. Non serve arrivare a 90: da 75 in su conviene già candidarsi. Il punteggio dice quanto il posto ti corrisponde, non quante probabilità hai di essere assunto.
+
 | Punteggio | Fascia | Ruolo | Azienda | Luogo | Stato | Requisiti | Esperienza | Convenienza per te | Dati certi |
 |---|---|---|---|---|---|---|---|---|---|
 | **85** (81–90) | A | Chargée de communication 80% | Fondation Exemple Santé | Losanna | da candidare | 87 | 83 | 85 | 89% |
@@ -11,6 +13,8 @@ File generato da `punteggi.js`: non modificarlo a mano. I voti stanno in `ricerc
 | **32** (24–39) | C | Responsable marketing digital | Assurances Démo SA | Losanna | scartata | 11 | 28 | 67 | 82% |
 
 ## Aziende (4)
+
+Come leggerli: **90–100** quasi utopica · **80–89** eccezionale · **70–79** ottima · **55–69** buona · **40–54** discreta · **1–39** debole. Un dato mancante vale 5 su 10, quindi un'azienda di cui si sa poco non arriva in alto. I numeri piccoli sotto il punteggio dicono quanto può salire o scendere.
 
 | Punteggio | Fascia | Azienda | Luogo | Carriere | Hanno bisogno di te? | Ti conviene? | Come si sta dentro? | Riesci a entrarci? | Dati certi |
 |---|---|---|---|---|---|---|---|---|---|
