@@ -1,0 +1,102 @@
+{
+  "_leggimi": "Pesi e criteri dei due punteggi da 1 a 100. I pesi di ogni sezione sommano a 100 e si possono cambiare secondo le priorità della persona. I criteri vengono da recruiter, Glassdoor e kununu; i pesi sono una scelta dichiarata di questo metodo, perché nessuno di loro pubblica i propri. Dettagli: references/punteggi.md nella skill.",
+  "aziende": {
+    "fasce": [
+      { "da": 70, "nome": "Priorità 1", "cosa_fare": "controllo ogni settimana, cercare un contatto, candidatura spontanea" },
+      { "da": 55, "nome": "Priorità 2", "cosa_fare": "controllo ogni due settimane" },
+      { "da": 40, "nome": "Da osservare", "cosa_fare": "resta nel giro automatico delle pagine carriere" },
+      { "da": 0, "nome": "Fuori lista", "cosa_fare": "nessun tempo da dedicare, salvo novità" }
+    ],
+    "gruppi": [
+      {
+        "nome": "Hanno bisogno di te?",
+        "criteri": [
+          { "id": "funzione_in_loco", "nome": "La tua funzione esiste qui", "peso": 14, "usato_da": "headhunter", "ancore": { "0": "in zona solo produzione, logistica o vendita", "5": "funzione probabile ma non vista", "10": "persone con i tuoi titoli target nella sede locale" } },
+          { "id": "segnali_assunzione", "nome": "Segnali di assunzione", "peso": 10, "usato_da": "headhunter", "ancore": { "0": "tagli o nessun annuncio in 12 mesi", "5": "annunci in altre funzioni", "10": "annunci per ruoli simili negli ultimi 6 mesi" } },
+          { "id": "vantaggio_profilo", "nome": "Il tuo profilo è un vantaggio", "peso": 10, "usato_da": "headhunter", "ancore": { "0": "ciò che ti distingue lì non conta", "5": "conta in parte", "10": "la tua combinazione rara risolve un loro problema" } },
+          { "id": "struttura", "nome": "Dimensione e struttura", "peso": 6, "usato_da": "headhunter", "ancore": { "0": "micro azienda, ruolo tuttofare", "5": "media", "10": "strutturata, ruoli e fasce salariali chiari" } }
+        ]
+      },
+      {
+        "nome": "Ti conviene?",
+        "criteri": [
+          { "id": "stipendio", "nome": "Retribuzione e benefit", "peso": 12, "usato_da": "Glassdoor, kununu, headhunter", "ancore": { "0": "sotto il tuo minimo", "5": "intorno al minimo", "8": "all'obiettivo", "10": "sopra l'obiettivo" } },
+          { "id": "sede", "nome": "Sede e modello di lavoro", "peso": 5, "usato_da": "recruiter", "ancore": { "0": "oltre il tragitto massimo, tutto in sede", "5": "al limite, o ibrido", "10": "vicino, o remoto quanto ti serve" } },
+          { "id": "lingue", "nome": "Lingue di lavoro", "peso": 5, "usato_da": "recruiter", "ancore": { "0": "serve una lingua che non hai", "5": "te la cavi", "10": "le tue lingue sono un punto a favore" } },
+          { "id": "stabilita", "nome": "Stabilità e andamento", "peso": 3, "usato_da": "headhunter", "ancore": { "0": "crisi, chiusure, vendita in corso", "5": "nessuna notizia", "10": "in crescita documentata" } }
+        ]
+      },
+      {
+        "nome": "Come si sta dentro?",
+        "criteri": [
+          { "id": "cultura", "nome": "Cultura, valori e ambiente", "peso": 6, "usato_da": "Glassdoor, kununu", "ancore": { "0": "1 stella", "5": "3 stelle", "10": "5 stelle" } },
+          { "id": "direzione", "nome": "Direzione e capi", "peso": 6, "usato_da": "Glassdoor, kununu", "ancore": { "0": "1 stella", "5": "3 stelle", "10": "5 stelle" } },
+          { "id": "equilibrio", "nome": "Equilibrio tra vita e lavoro", "peso": 5, "usato_da": "Glassdoor, kununu", "ancore": { "0": "1 stella", "5": "3 stelle", "10": "5 stelle" } },
+          { "id": "crescita", "nome": "Carriera e formazione", "peso": 5, "usato_da": "Glassdoor, kununu", "ancore": { "0": "1 stella", "5": "3 stelle", "10": "5 stelle" } },
+          { "id": "inclusione", "nome": "Pari opportunità e inclusione", "peso": 3, "usato_da": "Glassdoor", "ancore": { "0": "1 stella", "5": "3 stelle", "10": "5 stelle" } }
+        ]
+      },
+      {
+        "nome": "Riesci a entrarci?",
+        "criteri": [
+          { "id": "contatti", "nome": "Contatti", "peso": 7, "usato_da": "headhunter", "ancore": { "0": "nessuno", "5": "contatto indiretto", "10": "qualcuno che può segnalarti" } },
+          { "id": "canale", "nome": "Canale di candidatura diretto", "peso": 3, "usato_da": "recruiter", "ancore": { "0": "nessun canale trovato", "5": "solo un indirizzo generico", "10": "pagina carriere attiva o candidature spontanee accettate" } }
+        ]
+      }
+    ],
+    "tetti": {
+      "funzione_assente": { "massimo": 39, "nome": "la funzione non esiste in zona" },
+      "sotto_minimo": { "massimo": 39, "nome": "stipendi stabilmente sotto il minimo" },
+      "settore_escluso": { "massimo": 30, "nome": "settore che la persona ha escluso" },
+      "non_attiva": { "massimo": 5, "nome": "in liquidazione o non più in zona" }
+    }
+  },
+  "annunci": {
+    "fasce": [
+      { "da": 75, "nome": "A", "cosa_fare": "candidarsi: CV su misura e lettera se serve" },
+      { "da": 55, "nome": "B", "cosa_fare": "decide la persona: c'è un dubbio da sciogliere" },
+      { "da": 0, "nome": "C", "cosa_fare": "scartare" }
+    ],
+    "gruppi": [
+      {
+        "nome": "Requisiti",
+        "criteri": [
+          { "id": "obbligatori", "nome": "Requisiti obbligatori coperti", "peso": 25, "usato_da": "recruiter", "calcolo": "requisiti:obbligatorio" },
+          { "id": "lingue", "nome": "Lingue richieste", "peso": 8, "usato_da": "recruiter", "ancore": { "0": "manca una lingua obbligatoria", "5": "un livello sotto", "10": "tutte al livello chiesto o sopra" } },
+          { "id": "preferenziali", "nome": "Requisiti preferenziali coperti", "peso": 7, "usato_da": "recruiter", "calcolo": "requisiti:preferenziale" },
+          { "id": "formazione", "nome": "Titoli e certificazioni", "peso": 5, "usato_da": "recruiter", "ancore": { "0": "titolo richiesto assente", "3": "assente, ma solo preferenziale", "5": "equivalente o in corso", "10": "titolo richiesto o superiore" } }
+        ]
+      },
+      {
+        "nome": "Esperienza",
+        "criteri": [
+          { "id": "mansioni", "nome": "Mansioni già svolte", "peso": 14, "usato_da": "recruiter, headhunter", "ancore": { "0": "quasi nessuna", "5": "circa metà", "10": "quasi tutte, con esempi" } },
+          { "id": "livello", "nome": "Livello di responsabilità", "peso": 8, "usato_da": "recruiter, headhunter", "ancore": { "0": "due livelli di distanza", "5": "un livello di distanza", "10": "lo stesso livello" } },
+          { "id": "settore", "nome": "Conoscenza del settore", "peso": 4, "usato_da": "recruiter", "ancore": { "0": "mai toccato e richiesto", "3": "mai toccato, non richiesto", "5": "settore affine", "10": "stesso settore" } },
+          { "id": "risultati", "nome": "Prove sui bisogni principali", "peso": 4, "usato_da": "headhunter", "ancore": { "0": "nessun risultato da mostrare", "5": "risultati senza numeri", "10": "risultati con numeri proprio su ciò che cercano" } }
+        ]
+      },
+      {
+        "nome": "Convenienza per te",
+        "criteri": [
+          { "id": "stipendio", "nome": "Stipendio", "peso": 10, "usato_da": "headhunter", "ancore": { "0": "sotto il minimo", "5": "intorno al minimo", "8": "all'obiettivo", "10": "sopra l'obiettivo" } },
+          { "id": "direzione", "nome": "In linea con la direzione scelta", "peso": 7, "usato_da": "headhunter", "ancore": { "0": "ruolo da evitare", "2": "fuori direzione, ma non escluso", "5": "seconda strada", "10": "direzione principale" } },
+          { "id": "condizioni", "nome": "Contratto, percentuale e sede", "peso": 5, "usato_da": "recruiter", "ancore": { "0": "incompatibili con i vincoli", "5": "un compromesso", "10": "come le vuoi" } },
+          { "id": "azienda", "nome": "Qualità dell'azienda", "peso": 3, "usato_da": "Glassdoor, kununu", "calcolo": "punteggio_azienda" }
+        ]
+      }
+    ],
+    "tetti": {
+      "requisito_eliminatorio": { "massimo": 40, "nome": "manca un requisito eliminatorio (abilitazione, permesso, titolo di legge)" },
+      "lingua_mancante": { "massimo": 45, "nome": "manca una lingua obbligatoria" },
+      "sotto_minimo": { "massimo": 50, "nome": "stipendio sotto il minimo" },
+      "ruolo_da_evitare": { "massimo": 30, "nome": "ruolo che la persona ha escluso" },
+      "scaduto": { "massimo": 5, "nome": "annuncio scaduto" }
+    },
+    "tetti_automatici": {
+      "obbligatorio_scoperto": { "massimo": 74, "nome": "un requisito obbligatorio non è coperto: non può essere un A" },
+      "principale_scoperto": { "massimo": 54, "nome": "manca del tutto il requisito principale, il primo che un recruiter controlla" },
+      "meta_scoperta": { "massimo": 49, "nome": "coperta meno di metà dei requisiti obbligatori" }
+    }
+  }
+}

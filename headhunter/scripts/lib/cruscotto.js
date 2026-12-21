@@ -1,0 +1,150 @@
+// La pagina HTML con classifiche, criteri aperti uno per uno e quadro del territorio. Un file solo, senza rete.
+// I testi arrivano dal web (nomi, descrizioni, annunci): tutto passa da e() e i link solo se http(s).
+const e = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sicuro = (u) => (/^https?:\/\//i.test(u || "") ? e(u) : "");
+const a = (testo, url) => (sicuro(url) ? `<a href="${sicuro(url)}" target="_blank" rel="noopener noreferrer">${e(testo)}</a>` : e(testo));
+const n1 = (x) => (Math.round(x * 10) / 10).toString().replace(".", ",");
+const data = (g) => String(g || "").replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3.$2.$1");
+const migliaia = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+const barra = (perc, etichetta) => `<span class="barra" role="img" aria-label="${e(etichetta)}"><i style="width:${Math.max(0, Math.min(100, perc))}%"></i></span>`;
+
+const NOTA_AMBITO = { lingue: ", conta in Lingue", formazione: ", conta in Titoli", generico: ", qualità generica: non conta" };
+
+function rigaCriterio(c) {
+  const mancante = c.na || c.nd;
+  const voto = c.na ? "non si applica" : c.nd ? "n.d." : n1(c.voto) + (c.certezza === "stima" ? "<small>stima</small>" : "");
+  const fonte = sicuro(c.fonte) ? " " + a("Fonte", c.fonte) : "";
+  return `<tr><td>${e(c.nome)}<small>${e(c.usato_da || "")}</small></td><td>${mancante ? "" : barra(c.voto * 10, `${n1(c.voto)} su 10`)}</td><td class="num">${voto}</td><td class="num">${c.punti === null ? "–" : `${n1(c.punti)} / ${c.peso}`}</td><td class="prova">${c.nd ? "Dato mancante: conta 5 su 10. " : ""}${e(c.prova || "")}${fonte}</td></tr>`;
+}
+
+function scheda(x, tipo) {
+  const annuncio = tipo === "annunci";
+  const nome = annuncio ? x.titolo : x.nome;
+  const sotto = [annuncio ? x.azienda : x.settore, x.luogo, annuncio ? x.stipendio : "", annuncio ? x.stato : ""].filter(Boolean).map(e).join(" · ");
+  const cerca = [nome, x.azienda, x.settore, x.luogo, x.cosa_fa, (x.ruoli || []).join(" ")].filter(Boolean).join(" ").toLowerCase();
+  const righe = x.gruppi.map((g) =>
+    `<tr class="gr"><th colspan="2" scope="rowgroup">${e(g.nome)}</th><td class="num">${g.punteggio === null ? "–" : g.punteggio + "/100"}</td><td class="num">${n1(g.punti)} / ${n1(g.peso)}</td><td></td></tr>` + g.criteri.map(rigaCriterio).join("")).join("");
+  const requisiti = (x.requisiti || []).length
+    ? `<h4>Requisiti dell'annuncio</h4><ul class="req">${x.requisiti.map((r) => `<li><b>${r.ignota ? "? Da chiarire" : r.copertura >= 1 ? "✓ Coperto" : r.copertura > 0 ? "◐ In parte" : "✕ Manca"}</b> <span>${e(r.testo)} <small>${e(r.tipo)}${r.principale ? ", principale" : ""}${r.ambito ? NOTA_AMBITO[r.ambito] : ""}</small>${r.prova ? `<em>${e(r.prova)}</em>` : ""}</span></li>`).join("")}</ul>` : "";
+  const collegamenti = [annuncio ? a("Apri l'annuncio", x.link) : a("Sito", x.sito), annuncio ? "" : a("Lavora con noi", x.carriere)].filter((s) => s.startsWith("<a")).join(" ");
+  const gruppi = x.gruppi.map((g) => `<span title="${e(g.nome)}: ${g.punteggio ?? "–"} su 100"><small>${e(g.nome)}</small><span class="riga">${barra(g.punteggio || 0, `${g.nome}: ${g.punteggio} su 100`)}<b>${g.punteggio ?? "–"}</b></span></span>`).join("");
+  const tetto = x.tetti_applicati.length
+    ? `<p class="tetto"><b>⚠ Punteggio limitato.</b> Sarebbe ${x.prima_dei_tetti}, ma ${x.tetti_applicati.map((t) => `${e(t.nome)} (massimo ${t.massimo})`).join("; ")}.</p>` : x.altri_limiti.length ? `<p class="tetto"><b>⚠ Pesa più del resto:</b> ${x.altri_limiti.map((t) => e(t.nome)).join("; ")}.</p>` : "";
+  const sapere = x.da_sapere.map((t) => `<p class="tetto"><b>Da sapere.</b> ${e(t)}.</p>`).join("");
+  return `<details class="scheda" data-fascia="${e(x.fascia)}" data-punti="${x.punteggio}" data-nome="${e(nome.toLowerCase())}" data-cerca="${e(cerca)}">
+<summary><span class="voto"><strong>${x.punteggio}</strong><small>${x.da}–${x.a}</small></span><span class="chi"><span class="titolo">${e(nome)}</span><small>${sotto}</small></span><span class="fascia">${annuncio ? "Match " : ""}${e(x.fascia)}</span><span class="gruppi g${x.gruppi.length}">${gruppi}</span></summary>
+<div class="corpo">${x.cosa_fa ? `<p>${e(x.cosa_fa)}</p>` : ""}${(x.ruoli || []).length ? `<p><b>Ruoli da cercare:</b> ${x.ruoli.map(e).join(", ")}</p>` : ""}${x.note ? `<p>${e(x.note)}</p>` : ""}
+<p class="azione"><b>Cosa fare:</b> ${e(x.cosa_fare)}. <span>${collegamenti}</span></p>
+${tetto}${sapere}${requisiti}<h4>Come si arriva a ${x.punteggio}</h4>
+<div class="scorri"><table><thead><tr><th scope="col">Criterio</th><th scope="col"></th><th scope="col" class="num">Voto</th><th scope="col" class="num">Punti</th><th scope="col">Perché</th></tr></thead><tbody>${righe}</tbody></table></div>
+<p class="nota">Dati certi: ${x.affidabilita}% del peso. L'intervallo ${x.da}–${x.a} mostra dove può arrivare il punteggio quando si verificano stime e dati mancanti.${x.aggiornato ? ` Valutato il ${e(data(x.aggiornato))}.` : ""}</p></div></details>`;
+}
+
+function elenco(lista, tipo, fasce, vuoto) {
+  if (!lista.length) return `<p class="vuoto">${vuoto}</p>`;
+  return `<div class="filtri"><label>Cerca <input type="search" data-filtro="cerca" placeholder="nome, luogo, settore"></label><label>Fascia <select data-filtro="fascia"><option value="">tutte</option>${fasce.map((f) => `<option>${e(f.nome)}</option>`).join("")}</select></label><label>Ordina <select data-filtro="ordine"><option value="punti">per punteggio</option><option value="nome">per nome</option></select></label><output></output></div>
+<div class="lista">${lista.map((x) => scheda(x, tipo)).join("\n")}</div>`;
+}
+
+function territorio(c) {
+  if (!c.length) return `<p class="vuoto">Nessun censimento. In Svizzera si crea con <code>node censimento.js --cantone TI</code>.</p>`;
+  const LIMITE = 3000;
+  const attive = c.filter((r) => r.tipo !== "in liquidazione" && r.tipo !== "uscita dal registro" && r.settore !== "Previdenza e fondi");
+  const per = new Map();
+  for (const r of attive) {
+    const s = per.get(r.settore) || { operative: 0, controllate: 0, sito: 0, carriere: 0 };
+    if (r.tipo === "operativa") s.operative++;
+    if (r.controllato_il) s.controllate++;
+    if (r.sito && r.stato_sito !== "dubbio") s.sito++;
+    if (r.carriere) s.carriere++;
+    per.set(r.settore, s);
+  }
+  const righe = [...per].sort((x, y) => y[1].operative - x[1].operative);
+  const massimo = Math.max(...righe.map(([, s]) => s.operative), 1);
+  const tot = (k) => righe.reduce((t, [, s]) => t + s[k], 0);
+  const con = attive.filter((r) => r.carriere).sort((x, y) => x.settore.localeCompare(y.settore) || x.nome.localeCompare(y.nome));
+  const cifra = (n, t) => `<div><strong>${migliaia(n)}</strong><span>${t}</span></div>`;
+  return `<div class="cifre">${cifra(c.length, "iscritte nel registro")}${cifra(tot("operative"), "con un'attività operativa")}${cifra(tot("sito"), "con un sito trovato")}${cifra(tot("carriere"), "con una pagina \"lavora con noi\"")}</div>
+<h3>Settori</h3><div class="scorri"><table><thead><tr><th scope="col">Settore</th><th scope="col">Aziende operative</th><th scope="col" class="num"></th><th scope="col" class="num">Controllate</th><th scope="col" class="num">Con sito</th><th scope="col" class="num">Con carriere</th></tr></thead><tbody>${righe.map(([k, s]) => `<tr><td>${e(k)}</td><td>${barra((s.operative / massimo) * 100, `${s.operative} aziende operative`)}</td><td class="num">${migliaia(s.operative)}</td><td class="num">${migliaia(s.controllate)}</td><td class="num">${migliaia(s.sito)}</td><td class="num">${migliaia(s.carriere)}</td></tr>`).join("")}</tbody></table></div>
+<h3>Pagine "lavora con noi" trovate</h3><p class="nota">Sono quelle lette dal giro automatico. "Probabile" vuol dire che il sito va guardato una volta. L'elenco completo delle aziende, con attività e note, sta in <code>ricerche/dati/censimento.csv</code> e si apre con Excel.</p>
+<div class="filtri"><label>Cerca <input type="search" data-tabella="carriere" placeholder="azienda, settore, comune"></label><output></output></div>
+<div class="scorri alta"><table id="carriere"><thead><tr><th scope="col">Azienda</th><th scope="col">Comune</th><th scope="col">Settore</th><th scope="col">Cosa fa</th><th scope="col">Sito</th><th scope="col">Pagina</th></tr></thead><tbody>${con.slice(0, LIMITE).map((r) => `<tr><td>${a(r.nome, r.sito)}</td><td>${e(r.comune)}</td><td>${e(r.settore)}</td><td class="prova">${e((r.descrizione_sito || r.attivita || "").slice(0, 160))}</td><td>${e(r.stato_sito)}</td><td>${a("Apri", r.carriere)}</td></tr>`).join("")}</tbody></table></div>${con.length > LIMITE ? `<p class="nota">Qui le prime ${migliaia(LIMITE)} di ${migliaia(con.length)}.</p>` : ""}`;
+}
+
+function metodo(criteri) {
+  const comeVoto = (c) => (c.ancore ? Object.entries(c.ancore).map(([k, v]) => `<b>${k}</b> ${e(v)}`).join(" · ") : c.calcolo === "punteggio_azienda" ? "dal punteggio dell'azienda" : "quota dei requisiti coperti con una prova; lingue, titoli e qualità generiche non entrano, perché le prime due hanno un criterio loro");
+  const blocco = (s, titolo) => `<h3>${titolo}</h3><div class="scorri"><table><thead><tr><th scope="col">Criterio</th><th scope="col" class="num">Peso</th><th scope="col">Chi lo usa</th><th scope="col">Come si dà il voto</th></tr></thead><tbody>${s.gruppi.map((g) =>
+    `<tr class="gr"><th scope="rowgroup">${e(g.nome)}</th><td class="num">${g.criteri.reduce((t, c) => t + c.peso, 0)}</td><td></td><td></td></tr>` + g.criteri.map((c) => `<tr><td>${e(c.nome)}</td><td class="num">${c.peso}</td><td>${e(c.usato_da)}</td><td class="prova">${comeVoto(c)}</td></tr>`).join("")).join("")}</tbody></table></div>
+<p class="nota"><b>Limiti massimi:</b> ${[...Object.values(s.tetti), ...Object.values(s.tetti_automatici || {})].map((t) => `${e(t.nome)}: ${t.massimo}`).join(" · ")}. <b>Fasce:</b> ${s.fasce.map((f) => `${e(f.nome)} da ${f.da}`).join(" · ")}.</p>`;
+  return `<p>Ogni criterio riceve un voto da 0 a 10, solo se c'è una prova. Il voto si moltiplica per il peso e la somma dà il punteggio da 1 a 100. Un dato mancante conta 5 su 10 e allarga l'intervallo. Un requisito eliminatorio mette un limite massimo, come fanno i recruiter.</p>
+<p>I criteri vengono dal lavoro di recruiter e headhunter e dalle categorie di Glassdoor e kununu. <b>I pesi sono una scelta di questo metodo</b>, perché nessuno di loro pubblica i propri: si cambiano in <code>ricerche/dati/criteri.json</code>. Il punteggio aiuta a decidere dove mettere il tempo; non prevede se arriverà un'offerta.</p>
+${blocco(criteri.annunci, "Annunci")}${blocco(criteri.aziende, "Aziende")}`;
+}
+
+const STILE = `
+:root{color-scheme:light;--fondo:#f6f7f9;--carta:#fff;--testo:#191919;--quieto:#5d6166;--linea:#e1e4e8;--pieno:#257de0;--vuoto:#dbe9fb;--link:#1b64be;--avviso:#fff5dd;--avviso-linea:#e3b341}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#121314;--carta:#191919;--testo:#efefef;--quieto:#a6a9ad;--linea:#303336;--pieno:#338ced;--vuoto:#1c3352;--link:#84b9f3;--avviso:#2e2714;--avviso-linea:#8a6a1b}}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--testo);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+main,header{max-width:1120px;margin:0 auto;padding:0 20px}header{padding-top:28px}h1{font-size:26px;line-height:1.2;margin:0 0 4px}h3{font-size:17px;margin:28px 0 8px}h4{font-size:14px;margin:18px 0 6px}
+small{color:var(--quieto);font-size:12.5px}a{color:var(--link)}code{font-size:.92em}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin:20px 0 16px;border-bottom:1px solid var(--linea)}
+nav button{font:inherit;color:var(--quieto);background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;cursor:pointer}nav button[aria-selected=true]{color:var(--testo);font-weight:600;border-color:var(--pieno)}
+:focus-visible{outline:2px solid var(--pieno);outline-offset:2px}
+.filtri{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.filtri label{font-size:13px;color:var(--quieto)}
+.filtri input,.filtri select{font:inherit;font-size:14px;color:var(--testo);background:var(--carta);border:1px solid var(--linea);border-radius:6px;padding:6px 8px;margin-left:4px}.filtri output{font-size:13px;color:var(--quieto)}
+.scheda{background:var(--carta);border:1px solid var(--linea);border-radius:10px;margin-bottom:8px}.scheda[hidden]{display:none}
+summary{display:grid;grid-template-columns:72px minmax(0,1.3fr) 104px minmax(0,1.6fr);gap:16px;align-items:center;padding:12px 16px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+.voto{display:flex;flex-direction:column;align-items:center;line-height:1.1}.voto strong{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums}
+.chi{display:flex;flex-direction:column;min-width:0}.titolo{font-weight:600;overflow-wrap:anywhere}
+.fascia{font-size:12.5px;font-weight:600;border:1px solid var(--linea);border-radius:99px;padding:3px 10px;text-align:center;white-space:nowrap}
+.gruppi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}.gruppi.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.gruppi small{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.riga{display:flex;align-items:center;gap:8px}.riga b{font-size:12.5px;font-weight:600;min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
+.barra{display:block;flex:1;min-width:60px;height:8px;border-radius:4px;background:var(--vuoto);overflow:hidden}.barra i{display:block;height:100%;background:var(--pieno);border-radius:0 4px 4px 0}
+.corpo{border-top:1px solid var(--linea);padding:12px 16px 16px}.corpo p{margin:6px 0;max-width:80ch}.azione a{margin-left:10px}
+.tetto{background:var(--avviso);border-left:3px solid var(--avviso-linea);padding:8px 12px;border-radius:4px}.nota{font-size:13px;color:var(--quieto);max-width:90ch}
+.scorri{overflow-x:auto}.alta{max-height:70vh;overflow-y:auto;border:1px solid var(--linea);border-radius:8px;background:var(--carta)}.alta thead th{position:sticky;top:0;background:var(--carta)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--linea);vertical-align:top}thead th{font-size:12.5px;color:var(--quieto);font-weight:600}
+td small{display:block}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.gr th,.gr td{background:var(--fondo);font-weight:600}.prova{min-width:220px;color:var(--quieto)}td .barra{width:110px;margin-top:7px}
+.req{list-style:none;padding:0;margin:0}.req li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--linea);font-size:14px}.req b{font-weight:600;white-space:nowrap}.req em{display:block;font-style:normal;color:var(--quieto);font-size:13px}
+.cifre{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.cifre div{background:var(--carta);border:1px solid var(--linea);border-radius:10px;padding:14px 16px}.cifre strong{display:block;font-size:26px;font-weight:650;line-height:1.2}.cifre span{font-size:13px;color:var(--quieto)}
+.vuoto{background:var(--carta);border:1px dashed var(--linea);border-radius:10px;padding:24px;color:var(--quieto)}footer{height:48px}
+@media (max-width:760px){summary{grid-template-columns:60px minmax(0,1fr);gap:8px 12px}.fascia{grid-column:2;justify-self:start}.gruppi{grid-column:1/-1}.voto strong{font-size:26px}}
+@media print{nav,.filtri{display:none}section[hidden]{display:block!important}}`;
+
+const CODICE = `
+const schede=[...document.querySelectorAll('nav button')];
+function apri(id){for(const b of schede){const si=b.dataset.scheda===id;b.setAttribute('aria-selected',si);b.tabIndex=si?0:-1;document.getElementById(b.dataset.scheda).hidden=!si}}
+schede.forEach((b,i)=>{
+  b.onclick=()=>{apri(b.dataset.scheda);history.replaceState(null,'','#'+b.dataset.scheda)};
+  b.onkeydown=(ev)=>{const d=ev.key==='ArrowRight'?1:ev.key==='ArrowLeft'?-1:0;if(d){const n=schede[(i+d+schede.length)%schede.length];n.focus();n.click()}};
+});
+if(location.hash&&document.getElementById(location.hash.slice(1)))apri(location.hash.slice(1));
+for(const s of document.querySelectorAll('section')){
+  const l=s.querySelector('.lista');if(!l)continue;
+  const c=n=>s.querySelector('[data-filtro='+n+']'),o=s.querySelector('output');
+  const aggiorna=()=>{const q=c('cerca').value.toLowerCase().trim(),f=c('fascia').value;let n=0;const v=[...l.children];
+    v.sort((x,y)=>c('ordine').value==='nome'?x.dataset.nome.localeCompare(y.dataset.nome):y.dataset.punti-x.dataset.punti).forEach(x=>{const si=(!q||x.dataset.cerca.includes(q))&&(!f||x.dataset.fascia===f);x.hidden=!si;n+=si;l.append(x)});
+    o.textContent=n+' di '+v.length};
+  ['cerca','fascia','ordine'].forEach(n=>c(n).addEventListener('input',aggiorna));aggiorna();
+}
+for(const i of document.querySelectorAll('[data-tabella]')){
+  const r=[...document.getElementById(i.dataset.tabella).tBodies[0].rows],t=r.map(x=>x.textContent.toLowerCase()),o=i.closest('.filtri').querySelector('output');
+  const f=()=>{const q=i.value.toLowerCase().trim();let n=0;r.forEach((x,k)=>{const si=t[k].includes(q);x.hidden=!si;n+=si});o.textContent=n+' di '+r.length};
+  i.oninput=f;f();
+}`;
+
+module.exports = ({ az, an, censimento, criteri, data: giorno }) => {
+  const schede = [
+    ["annunci", `Annunci (${an.length})`, elenco(an, "annunci", criteri.annunci.fasce, "Nessun annuncio valutato: arriveranno con la prima scansione.")],
+    ["aziende", `Aziende (${az.length})`, elenco(az, "aziende", criteri.aziende.fasce, "Nessuna azienda valutata: si parte dal censimento del territorio.")],
+    ["territorio", "Territorio", territorio(censimento)],
+    ["metodo", "Come si calcola", metodo(criteri)],
+  ];
+  const prima = an.length ? "annunci" : az.length ? "aziende" : "territorio";
+  return `<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cruscotto della ricerca</title><style>${STILE}</style></head>
+<body><header><h1>Cruscotto della ricerca</h1><small>Aggiornato il ${e(data(giorno))}. Punteggi da 1 a 100; clicca una riga per vedere i voti che lo compongono.</small></header>
+<main><nav role="tablist">${schede.map(([id, t]) => `<button role="tab" data-scheda="${id}" aria-controls="${id}" aria-selected="${id === prima}">${e(t)}</button>`).join("")}</nav>
+${schede.map(([id, , html]) => `<section id="${id}" role="tabpanel"${id === prima ? "" : " hidden"}>${html}</section>`).join("\n")}</main><footer></footer><script>${CODICE}</script></body></html>
+`;
+};

@@ -1,0 +1,91 @@
+// Calcola i punteggi da 1 a 100 di aziende e annunci e crea le due viste.
+// Uso: node punteggi.js [--cartella <spazio di lavoro>]
+// Legge  ricerche/dati/{criteri,aziende,annunci}.json e censimento.csv (se c'è)
+// Scrive ricerche/Cruscotto.html (da aprire nel browser) e ricerche/Classifica.md (per le sessioni e per Git)
+const fs = require("fs");
+const path = require("path");
+const { argomenti, leggiCsv, leggiJson, normale, oggi } = require("./lib/comune");
+const { controllaCriteri, valuta } = require("./lib/calcolo");
+const cruscotto = require("./lib/cruscotto");
+
+const a = argomenti();
+const base = path.join(path.resolve(a.cartella || "."), "ricerche");
+const dati = path.join(base, "dati");
+
+let criteri, aziende, annunci;
+try {
+  // Senza criteri propri si parte da quelli predefiniti, copiati nello spazio: così la persona può cambiarne i pesi
+  const mio = path.join(dati, "criteri.json"), base0 = path.join(__dirname, "..", "assets", "spazio", "ricerche", "dati", "criteri.json");
+  if (!fs.existsSync(mio)) { fs.mkdirSync(dati, { recursive: true }); fs.copyFileSync(base0, mio); }
+  criteri = leggiJson(mio);
+  controllaCriteri(criteri);
+  aziende = leggiJson(path.join(dati, "aziende.json"), { aziende: [] }).aziende;
+  annunci = leggiJson(path.join(dati, "annunci.json"), { annunci: [] }).annunci;
+} catch (e) {
+  console.error("Dati non leggibili: " + e.message);
+  process.exit(1);
+}
+
+const perPunteggio = (x, y) => y.punteggio - x.punteggio || y.affidabilita - x.affidabilita;
+const az = aziende.map((x) => valuta(x, criteri.aziende));
+const mappa = new Map(az.flatMap((x) => [x.nome, ...(x.altri_nomi || [])].map((n) => [normale(n), x])));
+const an = annunci.map((x) => valuta(x, criteri.annunci, { aziende: mappa })).sort(perPunteggio);
+az.sort(perPunteggio);
+
+const fileCensimento = path.join(dati, "censimento.csv");
+const censimento = fs.existsSync(fileCensimento) ? leggiCsv(fileCensimento) : [];
+
+// ---------- Classifica.md ----------
+const n1 = (x) => (Math.round(x * 10) / 10).toString().replace(".", ",");
+const cella = (s) => String(s ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+const link = (t, u) => (/^https?:\/\//.test(u || "") ? `[${cella(t)}](${u})` : cella(t));
+
+function tabella(lista, sezione, testa, riga) {
+  const gruppi = sezione.gruppi.map((g) => g.nome);
+  return [
+    `| Punteggio | Fascia | ${testa.join(" | ")} | ${gruppi.join(" | ")} | Dati certi |`,
+    `|${"---|".repeat(testa.length + gruppi.length + 3)}`,
+    ...lista.map((x) => `| **${x.punteggio}** (${x.da}–${x.a}) | ${x.fascia} | ${riga(x).join(" | ")} | ${x.gruppi.map((g) => g.punteggio ?? "–").join(" | ")} | ${x.affidabilita}% |`),
+  ].join("\n");
+}
+
+function dettaglio(x, titolo) {
+  const voto = (c) => (c.na ? "non si applica" : c.nd ? "n.d. (conta 5)" : n1(c.voto) + (c.certezza === "stima" ? " (stima)" : ""));
+  return [
+    `### ${titolo} – ${x.punteggio}/100`,
+    x.tetti_applicati.length ? `Senza limiti sarebbe ${x.prima_dei_tetti}: ${x.tetti_applicati.map((t) => `${t.nome} (massimo ${t.massimo})`).join("; ")}.` : "",
+    x.altri_limiti.length ? `Pesa comunque: ${x.altri_limiti.map((t) => t.nome).join("; ")}.` : "",
+    ...x.da_sapere.map((t) => t + "."),
+    ...(x.requisiti.length ? ["", ...x.requisiti.map((r) => `- ${r.ignota ? "da chiarire" : r.copertura >= 1 ? "coperto" : r.copertura > 0 ? "in parte" : "**manca**"}: ${cella(r.testo)} (${r.tipo}${r.principale ? ", principale" : ""})${r.prova ? " – " + cella(r.prova) : ""}`)] : []),
+    "", "| Criterio | Voto | Peso | Punti | Perché |", "|---|---|---|---|---|",
+    ...x.gruppi.flatMap((g) => g.criteri.map((c) => `| ${c.nome} | ${voto(c)} | ${c.peso} | ${c.punti === null ? "–" : n1(c.punti)} | ${cella(c.prova)}${c.fonte ? " " + link("fonte", c.fonte) : ""} |`)),
+    "",
+  ].join("\n");
+}
+
+const md = [
+  `# Classifica – ${oggi()}`, "",
+  "File generato da `punteggi.js`: non modificarlo a mano. I voti stanno in `ricerche/dati/`, i pesi in `ricerche/dati/criteri.json`. Tra parentesi l'intervallo in cui può muoversi il punteggio, vista la parte stimata o mancante.", "",
+  `## Annunci (${an.length})`, "",
+  an.length ? tabella(an, criteri.annunci, ["Ruolo", "Azienda", "Luogo", "Stato"], (x) => [link(x.titolo, x.link), cella(x.azienda), cella(x.luogo), cella(x.stato)]) : "Nessun annuncio valutato.", "",
+  `## Aziende (${az.length})`, "",
+  az.length ? tabella(az, criteri.aziende, ["Azienda", "Luogo", "Carriere"], (x) => [link(x.nome, x.sito), cella(x.luogo), x.carriere ? link("pagina", x.carriere) : "–"]) : "Nessuna azienda valutata.", "",
+  "---", "", "# Dettaglio dei voti", "",
+  "## Annunci", "", ...an.map((x) => dettaglio(x, `${x.titolo}, ${x.azienda}`)),
+  "## Aziende", "", ...az.map((x) => dettaglio(x, x.nome)),
+].join("\n");
+
+fs.mkdirSync(base, { recursive: true });
+fs.writeFileSync(path.join(base, "Classifica.md"), md);
+fs.writeFileSync(path.join(base, "Cruscotto.html"), cruscotto({ az, an, censimento, criteri, data: oggi() }));
+
+// ---------- riepilogo ----------
+for (const w of [...an, ...az].flatMap((x) => x.avvisi)) console.warn("Attenzione: " + w);
+function elenco(titolo, lista, nome) {
+  console.log(`\n${titolo}`);
+  for (const x of lista.slice(0, 15)) console.log(`  ${String(x.punteggio).padStart(3)}  (${x.da}-${x.a})  ${x.fascia.padEnd(12)} ${nome(x)}  [dati certi ${x.affidabilita}%]`);
+  if (lista.length > 15) console.log(`  ... e altre ${lista.length - 15}`);
+}
+if (an.length) elenco(`Annunci (${an.length})`, an, (x) => `${x.titolo} – ${x.azienda}`);
+if (az.length) elenco(`Aziende (${az.length})`, az, (x) => x.nome);
+console.log(`\nCreati: ${path.join(base, "Cruscotto.html")}\n        ${path.join(base, "Classifica.md")}`);

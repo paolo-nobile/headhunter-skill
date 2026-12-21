@@ -1,0 +1,132 @@
+# Il censimento del territorio
+
+Obiettivo: partire da **tutte** le aziende della regione, non da quelle che vengono in mente. Per ognuna: cosa fa, il sito, se ha una pagina "lavora con noi". Quelle pagine entrano poi nel giro degli annunci, accanto ai portali.
+
+Perché: molte aziende medie pubblicano solo sul proprio sito. Chi guarda soltanto i portali non le vede, e compete dove competono tutti.
+
+## Indice
+1. Il percorso in cinque passi
+2. Il censimento dal registro delle imprese
+3. Il prefiltro
+4. Dalle migliaia alle decine: scegliere e valutare
+5. Siti e pagine carriere in automatico
+6. Il giro sulle pagine carriere
+7. Altri paesi
+8. Limiti da dire alla persona
+
+---
+
+## 1. Il percorso in cinque passi
+
+```
+censimento.js         ->  censimento.csv     tutte le aziende, cosa fanno, dove sono (secondi)
+preseleziona.js       ->  preselezione.csv   via ciò che è chiaramente fuori (secondi)
+lettura e ricerca     ->  aziende.json       chi conta davvero, con prove e punteggio (la parte lunga)
+trova_carriere.js     ->  censimento.csv     sito e pagina "lavora con noi" delle altre (in sottofondo)
+giro_carriere.js      ->  annunci/<data>_carriere.md   solo le novità, a ogni giro
+```
+
+Gli script stanno in `<skill>/scripts/`, richiedono Node.js 18 o più recente e nessuna installazione. `--cartella` è lo spazio di lavoro della persona.
+
+## 2. Il censimento dal registro delle imprese
+
+**Svizzera** (dati aperti del registro di commercio, circa 800'000 iscrizioni):
+
+```
+node censimento.js --cantone TI --cartella <spazio>
+node censimento.js --cantone TI --comuni "Lugano,Mendrisio" --cartella <spazio>
+```
+
+Dura pochi secondi anche per un cantone intero e scrive `ricerche/dati/censimento.csv` (si apre con Excel). Le colonne principali: nome, forma giuridica, comune, settore, tipo, attività come dichiarata nel registro, sito, pagina carriere, note.
+
+- **`settore`** è assegnato in automatico leggendo lo scopo dichiarato. Sbaglia, soprattutto con scopi generici o molto lunghi: usalo per filtrare, non per affermare cosa fa un'azienda.
+- **`tipo`** separa le aziende operative da ciò che di solito non assume: ditte personali, veicoli (holding, immobiliari), chi ha solo un recapito presso terzi, associazioni, società in liquidazione. Alcune holding però sono la sede di un gruppo vero: controlla quelle con un nome noto.
+- **Rilanciarlo aggiorna** il file: segna le aziende nuove e quelle uscite dal registro, e conserva siti, pagine carriere e note. Una volta al mese basta. Le aziende appena iscritte meritano uno sguardo: chi apre una sede può avere bisogno di persone.
+
+## 3. Il prefiltro
+
+Cercare sul web ogni iscritto sarebbe lento e inutile. Compila in `ricerche/dati/ricerca.json` i `settori_preferiti` (con i nomi usati nella colonna `settore`), `parole_attivita` (pezzi di parola da cercare nello scopo dichiarato, es. "marketing", "software") e `aziende_segnalate` (quelle che la persona ha già in mente), poi:
+
+```
+node preseleziona.js --cartella <spazio>
+```
+
+Toglie i mestieri a piccola scala (studi medici, saloni, bar, imprese di pittura) e le piccole società senza nessun indizio, e mette in ordine il resto. Usa segnali che il registro contiene senza dirlo: un **fondo di previdenza intitolato al personale** di una ditta indica molti dipendenti; **più sedi** iscritte con lo stesso nome anche; **decine di società allo stesso indirizzo** indicano di solito una fiduciaria.
+
+**L'ordine non è un giudizio.** Il registro non dice quante persone lavorano in un'azienda: nella prova sul Ticino diverse sedi di gruppi con centinaia di dipendenti erano a metà lista. Per questo il passo successivo è leggere i nomi, tutti.
+
+## 4. Dalle migliaia alle decine: scegliere e valutare
+
+1. **Leggi la preselezione per settore**, solo nome e comune. Chi legge riconosce marchi, gruppi e grandi datori di lavoro che nessun filtro può riconoscere. Attenzione ai settori assegnati in automatico: la sede europea di un marchio di moda è spesso registrata come "Commercio", un gruppo di ingegneria come "Costruzioni".
+2. **Completa con il web e con `mercato.md`, sezione 2:** i maggiori datori di lavoro, chi ha pubblicato ruoli simili, le notizie. Aggiungi **ciò che il registro non contiene**: amministrazione cantonale e comuni, molte scuole ed enti.
+3. **Verifica che l'azienda sia ancora attiva in zona.**
+4. **Per ognuna cerca** sito, pagina che elenca i posti, voti dei dipendenti con il numero di recensioni, annunci adatti, notizie. Poi dai i voti secondo `punteggi.md`.
+5. **Chiedi alla persona chi manca.** Conosce la zona: due nomi suoi valgono più di cento righe del registro.
+
+**Con più agenti in parallelo** (se la persona è d'accordo: consuma parecchio) il lavoro si divide per gruppi di settori. Cosa serve perché i voti restino confrontabili:
+- lo stesso incarico scritto per tutti, con un profilo **anonimo**, il metro per ogni criterio (es. quanti punti vale ogni comune, quale stipendio per settore) e il formato di `aziende.json`;
+- un file di uscita per agente, mai un file in comune;
+- la regola "un dato mancante si omette", e il divieto di scrivere dati della persona nelle ricerche;
+- un controllo tuo, alla fine: i link rispondono? i voti estremi hanno una fonte? qualcuno ha lavorato poco?
+
+Meglio 60 aziende con dati solidi che 300 con stime. Alla persona mostra la scheda "Territorio" del cruscotto (quante aziende per settore, quante controllate, quante con pagina carriere) e poi la classifica.
+
+## 5. Siti e pagine carriere in automatico
+
+Per tutte le altre lo script prova gli indirizzi più probabili costruiti dal nome, accetta solo quelli la cui pagina nomina davvero l'azienda, e cerca il link "lavora con noi", "Karriere", "jobs" e simili.
+
+```
+node trova_carriere.js --cartella <spazio> --preselezione --limite 2000 --minuti 60
+node trova_carriere.js --cartella <spazio> --settori "Farmaceutica e biotecnologie,Tecnologia medica"
+```
+
+- **Tempi:** circa 40 aziende al minuto, cioè 2'000 in poco meno di un'ora. Va lasciato in sottofondo; se si interrompe, riparte da dov'era.
+- **Il ritmo è limitato apposta** (4 connessioni nuove al secondo, dopo una riserva iniziale). Un modem di casa ne accetta qualche centinaio, poi comincia a rifiutarle: i siti sembrano spenti, il risultato è falso e la rete di casa rallenta per tutti. Non alzare il limite e non avviare due copie insieme.
+- **Mentre gira, non aprire `censimento.csv` con Excel:** lo script riscrive il file ogni 45 secondi.
+
+| `stato_sito` | Significa |
+|---|---|
+| `confermato` | la pagina riporta il nome e il comune, il CAP o il numero d'impresa |
+| `probabile` | il nome c'è, il luogo no: dai un'occhiata prima di usarlo |
+| `dubbio` | stesso nome, nessun legame con il paese: spesso è un omonimo straniero |
+| `non raggiunto` | il sito esiste ma non ha risposto: si riprova da solo un altro giorno |
+| `non trovato` | nessun indirizzo convincente. **Non vuol dire che il sito non esista** |
+| `lettura automatica non permessa` | il sito la vieta: si apre a mano |
+
+Un'azienda può usare un dominio che non somiglia al nome del registro, o avere il portale carriere su un altro sito. Quando trovi a mano il link giusto, scrivilo nel CSV con `stato_carriere` = `aggiunta a mano`: da quel momento lo script non lo tocca più.
+
+## 6. Il giro sulle pagine carriere
+
+```
+node giro_carriere.js --cartella <spazio>
+```
+
+Prima compila `ricerche/dati/ricerca.json`: `parole_ruolo` (pezzi di titolo in tutte le lingue della regione, dai ruoli target), `parole_escluse` (stage, professioni lontane), `luoghi`, `settori_esclusi`.
+
+Legge le pagine delle aziende valutate e poi quelle del censimento, riconosce i sistemi di candidatura più diffusi (Greenhouse, Lever, SmartRecruiters, Recruitee, Workable, Personio, Ashby, Teamtailor, Workday) e i dati strutturati degli annunci, e si ricorda cosa ha già visto. Il file `ricerche/annunci/<data>_carriere.md` contiene:
+
+- **Nuovi e in linea:** da aprire, leggere per intero e valutare. Lo script guarda solo il titolo: non dare mai un punteggio da qui;
+- **Spariti:** annunci chiusi. Se la persona si era candidata, è il momento di un sollecito; se era tra i valutati, segna `scaduto`;
+- **Pagine cambiate** e **da aprire nel browser:** pagine senza titoli riconoscibili. Apri quelle delle aziende valutate (★);
+- **Copertura:** errori, siti che vietano la lettura automatica, pagine non lette per tempo. Riportala alla persona: un giro che ha saltato metà delle pagine non è "nessuna novità".
+
+Al primo giro risulta tutto nuovo. Dal secondo restano solo le novità. Fa parte della scansione: vedi `automazione.md`.
+
+**Solo lettura.** Gli script leggono pagine pubbliche, rispettano `robots.txt`, non compilano moduli, non accedono a nulla e non si candidano. Non modificarli per aggirare un blocco.
+
+## 7. Altri paesi
+
+`censimento.js` legge solo il registro svizzero. Altrove serve una fonte ufficiale e un file con le stesse colonne: da lì in poi gli altri script funzionano uguale (la conferma del sito però cerca segnali svizzeri: fuori dalla Svizzera gli stati "probabile" e "dubbio" sono meno affidabili).
+
+- **Francia:** l'API pubblica `https://recherche-entreprises.api.gouv.fr/search?code_commune=<codice>` dà nome, attività e fascia di dipendenti, ottima per filtrare.
+- **Regno Unito:** Companies House pubblica l'elenco completo su `https://download.companieshouse.gov.uk/en_output.html`.
+- **Altri paesi:** cerca "registro imprese open data" più il nome del paese e verifica licenza e contenuto prima di prometterlo. Se i dati sono a pagamento o chiusi, dillo e costruisci l'elenco dalle fonti di `mercato.md`.
+
+Colonne minime: `uid;nome;forma;comune;cap;settore;tipo;attivita;sito;stato_sito;descrizione_sito;carriere;stato_carriere;controllato_il;note`, separate da punto e virgola, con `tipo` = `operativa`. Quando funziona, annota il procedimento in `references/paesi/<paese>.md`.
+
+## 8. Limiti da dire alla persona
+
+- "Tutte le aziende" vuol dire **tutte quelle iscritte nel registro**. Enti pubblici e piccoli indipendenti possono mancare.
+- Il registro **non dice quante persone lavorano** in un'azienda: una SA può avere 500 dipendenti o nessuno.
+- La ricerca automatica trova il sito di una parte delle aziende; molte piccole non ne hanno uno.
+- Una pagina carriere trovata non significa posti aperti, e una non trovata non significa che non assumano.

@@ -1,13 +1,13 @@
 # Fase 5 – Mappa del mercato locale
 
-Obiettivo: sapere dove guardare. Un elenco di portali e di aziende della regione target, ordinate per **probabilità che abbiano bisogno di questo profilo**, con il link alla pagina carriere e i ruoli da cercare in ognuna. Il risultato è `ricerche/Aziende_target.md`.
+Obiettivo: sapere dove guardare. Un elenco di portali e di aziende della regione target, ognuna con un **punteggio da 1 a 100** che dice quanto conviene cercare lì, il link alla pagina carriere e i ruoli da cercare. Il risultato sono i dati in `ricerche/dati/`, le due viste `ricerche/Cruscotto.html` e `ricerche/Classifica.md`, e `ricerche/Aziende_target.md` per portali, ruoli e frequenze.
 
 Perché: molte aziende grandi pubblicano prima, o solo, sul proprio portale carriere; molti posti locali non arrivano mai su LinkedIn; e mandare candidature a freddo nel posto sbagliato è il modo più rapido per fare centinaia di candidature e pochissimi colloqui.
 
 ## Indice
 1. Il perimetro
 2. L'universo delle aziende: dove trovarle
-3. Il punteggio di probabilità
+3. Il punteggio delle aziende
 4. Portali e fonti di annunci
 5. Ruoli da cercare
 6. Mercato nascosto: rete e candidature spontanee
@@ -26,7 +26,9 @@ Dai vincoli della fase 1:
 
 ## 2. L'universo delle aziende: dove trovarle
 
-Parti largo, poi filtra. Fonti, in ordine di utilità:
+**Se la regione ha un registro delle imprese aperto, parti da lì:** il censimento completo, con attività, sito e pagina "lavora con noi" di ogni azienda, è descritto in `territorio.md` (in Svizzera è pronto all'uso). Così nessuna azienda iscritta viene dimenticata.
+
+Il registro però non dice chi ha bisogno del profilo. Per scegliere quali aziende valutare, e per aggiungere quelle che il registro non contiene, usa queste fonti, in ordine di utilità:
 
 1. **Chi ha già assunto il profilo.** Cerca su LinkedIn persone con i titoli target nella regione (es. "digital marketing" + città): le aziende dove lavorano hanno la funzione **in loco**. È il segnale più forte, perché molte multinazionali hanno nella regione solo logistica o produzione.
 2. **Chi ha pubblicato ruoli simili negli ultimi 6-12 mesi** sui portali (anche annunci scaduti): la funzione esiste e ruota.
@@ -37,26 +39,19 @@ Parti largo, poi filtra. Fonti, in ordine di utilità:
 7. **Notizie:** nuove sedi, trasferimenti, espansioni, ma anche **chiusure e riduzioni** (un'azienda famosa può aver lasciato la regione: va sempre verificato che sia ancora attiva lì).
 8. **Rete della persona:** ex colleghi, compagni di studio, conoscenti: dove lavorano oggi?
 
-## 3. Il punteggio di probabilità
+## 3. Il punteggio delle aziende
 
-Per ogni azienda, da 0 a 2 per criterio:
+Le 30-60 aziende scelte ricevono un punteggio da 1 a 100, calcolato dallo script su 15 criteri in quattro gruppi: *hanno bisogno di te? ti conviene? come si sta dentro? riesci a entrarci?* Criteri, pesi, regole per i voti e formato dei dati sono in **`punteggi.md`: leggilo prima di dare il primo voto.**
 
-| Criterio | 0 | 1 | 2 |
-|---|---|---|---|
-| **La funzione esiste in loco** | solo logistica, produzione o vendita | non chiaro | persone con titoli target nella sede locale |
-| **Segnali di assunzione** | nessun annuncio simile in 12 mesi | annunci affini | annunci per il ruolo target negli ultimi 6 mesi, o crescita evidente |
-| **Struttura e dimensione** | micro azienda, ruolo tuttofare | media | grande, strutturata, con fasce salariali chiare |
-| **Valore del posizionamento** | settore dove gli asset distintivi non contano | in parte | settore dove l'intersezione rara della persona è un vantaggio (es. sanità + gestione di progetti) |
-| **Stipendio probabile** | sotto il minimo | intorno al minimo | sopra l'obiettivo |
-| **Lingue e cultura** | lingue che la persona non ha | in parte | piena compatibilità |
-| **Contatti** | nessuno | contatto indiretto | contatto diretto che può segnalare |
+In breve:
+1. per ogni azienda raccogli le prove (sezione 7) e scrivile in `ricerche/dati/aziende.json`, con un voto da 0 a 10 e la fonte per ogni criterio;
+2. lascia vuoto ciò che non sai: conta come neutro e allarga la fascia;
+3. lancia `node <skill>/scripts/punteggi.js --cartella <spazio>`;
+4. mostra alla persona il cruscotto e chiedile di correggere i voti che non la convincono. Spesso conosce l'azienda meglio delle fonti pubbliche.
 
-- **Priorità 1:** 10 o più, oppure qualsiasi azienda con un contatto diretto e la funzione in loco.
-- **Priorità 2:** 6-9.
-- **Fuori lista:** sotto 6, o un criterio bloccante (stipendio sempre sotto il minimo, funzione assente).
-- **(verificare):** la presenza in regione o della funzione non è confermata. La prima scansione la verifica.
+**Presenza non confermata:** se non è certo che l'azienda sia attiva in zona, scrivi "(verificare)" nelle note e non dare il voto a `funzione_in_loco`. La prima scansione lo chiarisce.
 
-Il punteggio è un aiuto a decidere, non una verità: scrivi accanto a ogni azienda il **perché** in poche parole, così la persona può correggere.
+**Un contatto diretto vale più del punteggio:** un'azienda dove qualcuno può segnalare la persona va seguita ogni settimana anche se è in priorità 2.
 
 ## 4. Portali e fonti di annunci
 
@@ -86,28 +81,29 @@ Tutti i messaggi sono bozze: li invia la persona.
 
 ## 7. Come fare la ricerca
 
-- Usa la ricerca web per settori, in parallelo (un sotto-agente per settore se disponibile), chiedendo per ogni azienda: sede nella regione e cosa ci si fa, ruoli target pubblicati di recente, link ufficiale alla pagina carriere, eventuali chiusure.
+- Usa la ricerca web per settori, in parallelo (un sotto-agente per settore se disponibile), chiedendo per ogni azienda: sede nella regione e cosa ci si fa, ruoli target pubblicati di recente, link ufficiale alla pagina carriere, eventuali chiusure, voti dei dipendenti (Glassdoor, kununu, Indeed) con il numero di recensioni.
 - **Cita le fonti** e segna le stime come stime. Un'azienda con presenza non confermata va segnata "(verificare)", non presentata come certa.
 - Non accedere a contenuti dietro login con strumenti automatici. LinkedIn si legge nel browser della persona, se lei lo permette, a ritmo umano e in sola lettura.
 - La mappa è una prima versione: la scansione degli annunci la completa (scrive i link delle pagine carriere trovate) e va rivista ogni 1-2 mesi.
 
 ## 8. Modello di `Aziende_target.md`
 
+Le aziende e i loro voti stanno in `ricerche/dati/aziende.json`, la classifica si genera. In `Aziende_target.md` resta ciò che non è un punteggio:
+
 ```markdown
 # Portali e aziende da controllare – <regione>
-
-Priorità 1: le più in linea, controllo settimanale. Priorità 2: ogni due settimane. (verificare): presenza da confermare.
-Quando una sessione trova la pagina carriere ufficiale di un'azienda, scrive il link nella tabella.
 
 ## 1. Portali e fonti
 | Portale | Note |
 
 ## 2. Aziende
+Classifica e dettaglio dei voti: Cruscotto.html e Classifica.md. Qui solo una lettura per settore:
 ### <Settore>
-<Una riga sul settore nella regione e sui ruoli realistici per la persona.>
-| Azienda | Luogo | Priorità | Punteggio | Perché | Ruoli tipici | Link carriere |
+<Una riga sul settore nella regione, sui ruoli realistici per la persona e sulle aziende da guardare per prime.>
 
 ## 3. Frequenza
 ## 4. Ruoli da cercare (per direzione) e da evitare
 ## 5. Mercato nascosto: aziende per candidatura spontanea e contatti
 ```
+
+Se non è possibile eseguire gli script (niente Node.js), usa gli stessi criteri e pesi di `punteggi.md`, scrivi i voti in una tabella con il loro perché, e di' chiaramente che il totale è stato calcolato a mano.

@@ -2,12 +2,12 @@
 
 Lista per la scansione degli annunci (`ricerche/Scansione_annunci.md`), costruita con il metodo della fase 5 della skill `headhunter`.
 
-- **Priorità 1:** le più in linea con il profilo, stipendi probabilmente sopra <minimo>. Controllo settimanale.
-- **Priorità 2:** possibili, ogni due settimane.
+- **Classifica delle aziende, da 1 a 100, con tutti i voti:** `Cruscotto.html` (nel browser) o `Classifica.md`. I dati stanno in `dati/aziende.json`.
+- **Priorità 1** (70 o più): controllo settimanale. **Priorità 2** (55-69): ogni due settimane. **Da osservare** (40-54): solo giro automatico.
+- **Tutte le aziende della regione,** con attività, sito e pagina "lavora con noi": `dati/censimento.csv`.
 - **(verificare):** presenza in regione o della funzione da confermare alla prima scansione.
-- **Punteggio:** somma dei 7 criteri (0-2 ciascuno): funzione in loco, segnali di assunzione, struttura, valore del posizionamento, stipendio, lingue, contatti.
 
-Quando una sessione trova la pagina carriere ufficiale di un'azienda, **scrive il link in questa tabella**.
+Quando una sessione trova la pagina carriere ufficiale di un'azienda, **scrive il link in `dati/aziende.json`** e nel censimento, con `stato_carriere` = `aggiunta a mano`.
 
 ---
 
@@ -21,20 +21,20 @@ Quando una sessione trova la pagina carriere ufficiale di un'azienda, **scrive i
 
 ## 2. Aziende
 
-### <Settore>
-<Una riga sul settore nella regione e sui ruoli realistici.>
+Punteggi e link sono nella classifica. Qui una lettura per settore.
 
-| Azienda | Luogo | Priorità | Punteggio | Perché | Ruoli tipici | Link carriere |
-|---|---|---|---|---|---|---|
-| | | | | | | |
+### <Settore>
+<Una riga sul settore nella regione, sui ruoli realistici e sulle aziende da guardare per prime.>
 
 ---
 
 ## 3. Frequenza
 
 - **<giorni>:** portali (sezione 1).
-- **Una volta a settimana:** pagine carriere delle aziende con priorità 1.
-- **Ogni due settimane:** aziende con priorità 2.
+- **A ogni scansione:** giro automatico su tutte le pagine "lavora con noi" trovate (`giro_carriere.js`).
+- **Una volta a settimana:** a mano, le aziende con priorità 1 che il giro non riesce a leggere.
+- **Ogni due settimane:** lo stesso per la priorità 2.
+- **Una volta al mese:** aggiornamento del censimento (`censimento.js`).
 
 ---
 

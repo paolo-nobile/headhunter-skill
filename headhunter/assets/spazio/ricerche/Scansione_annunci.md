@@ -20,6 +20,19 @@ Prima di tutto leggi `CONTESTO.md`: obiettivi, soglie di stipendio, fatti verifi
 
 ## 2. Dove cercare
 
+### Prima: il giro sulle pagine "lavora con noi"
+
+```
+node <cartella della skill>/scripts/giro_carriere.js --cartella <spazio di lavoro>
+```
+
+Legge le pagine carriere delle aziende valutate e di tutte quelle trovate dal censimento, e scrive in `ricerche/annunci/AAAA-MM-GG_carriere.md` solo le novità. I filtri stanno in `ricerche/dati/ricerca.json`. Poi:
+- apri e leggi per intero ogni annuncio in "Nuovi e in linea";
+- apri a mano le pagine con la stella in "Pagine cambiate" e "Da aprire nel browser";
+- segna `scaduto` in `dati/annunci.json` gli annunci spariti che erano già valutati.
+
+### Poi: i portali
+
 Filtra sempre su **ultima settimana** (o dall'ultima scansione) e sulla regione **<regione>** (<città principali>).
 
 **LinkedIn Jobs**, una ricerca per ogni gruppo di parole chiave, località "<regione>", filtro "Past week":
@@ -31,7 +44,7 @@ Filtra sempre su **ultima settimana** (o dall'ultima scansione) e sulla regione 
 | <seconda strada> | <...> |
 | <piano B, priorità bassa> | <...> |
 
-**Altri portali e pagine carriere:** segui `ricerche/Aziende_target.md` (portali, aziende con priorità e frequenza). Quando trovi il link ufficiale di una pagina carriere, scrivilo nella tabella.
+**Altri portali:** segui `ricerche/Aziende_target.md`. Quando trovi il link ufficiale di una pagina carriere che manca, scrivilo in `dati/aziende.json` e nel censimento (`stato_carriere` = `aggiunta a mano`).
 
 **Fuori regione (<città>, remoto):** solo ruoli che con buona probabilità pagano **almeno <soglia di trasferimento>**.
 
@@ -39,32 +52,32 @@ Filtra sempre su **ultima settimana** (o dall'ultima scansione) e sulla regione 
 
 ## 3. Doppioni
 
-Prima di valutare un annuncio, controlla che non sia già in `ricerche/Registro_candidature.xlsx` (foglio "Candidature") né in una scansione precedente in `ricerche/annunci/`. Se c'è già, saltalo.
+Prima di valutare un annuncio, controlla che non sia già in `ricerche/Registro_candidature.xlsx` (foglio "Candidature") né in `ricerche/dati/annunci.json`, né in una scansione precedente in `ricerche/annunci/`. Se c'è già, saltalo.
 
 ---
 
 ## 4. Come valutare ogni annuncio
 
-Leggi **l'annuncio completo**, non solo il titolo.
+Leggi **l'annuncio completo**, non solo il titolo. Poi segui `references/punteggi.md` della skill:
 
-### A – Match ottimo (si prepara la candidatura)
-Deve valere **tutto** questo:
-- **Ruolo** nella direzione principale o nella seconda strada.
-- **Livello** <livelli adatti>. Non stage, non junior puro, salvo <eccezioni>.
-- **Stipendio** stimato o dichiarato **almeno <minimo>** (meglio <obiettivo> o più). Considera settore, dimensione e livello.
-- **Requisiti:** <Nome> copre gli obbligatori con i **fatti verificati** di `CONTESTO.md`. Un "plus" mancante va bene; un obbligatorio mancante no.
-- **Lingue** compatibili (<lingue e livelli>).
+1. **Requisiti:** copiali uno per uno in `ricerche/dati/annunci.json`, obbligatori e preferenziali, con la copertura (1, 0.5, 0, oppure `null` se non si sa) e la prova presa dai **fatti verificati** di `CONTESTO.md`.
+2. **Voti** da 0 a 10 sugli altri criteri, ognuno con una prova. Uno stipendio non dichiarato è `null`, o una **stima** se c'è una fonte.
+3. **Tetti**, se servono: requisito eliminatorio, lingua mancante, stipendio sotto <minimo>, ruolo da evitare.
+4. **Calcola:** `node <cartella della skill>/scripts/punteggi.js --cartella <spazio di lavoro>`.
 
-### B – Match discreto (va solo nella lista)
-In linea per ruolo, ma con un dubbio: stipendio incerto o basso, contratto a termine, azienda piccola, un requisito importante parziale, ruolo vicino ma non centrale.
+| Punteggio | Match | Cosa si fa |
+|---|---|---|
+| 75-100 | **A** | si prepara la candidatura |
+| 55-74 | **B** | va nella lista con il dubbio principale; decide <Nome> |
+| 1-54 | **C** | si scarta, con una riga di motivo |
 
-### C – Da scartare (basta una riga di motivo)
-- <ruoli da evitare>;
-- stipendio probabile sotto <soglia>;
-- requisiti obbligatori che <Nome> non ha;
-- fuori regione sotto <soglia di trasferimento>.
+**Riferimenti per i voti:**
+- Livello: <livelli adatti>. Non stage, non junior puro, salvo <eccezioni>.
+- Stipendio: 5 = intorno a <minimo>, 8 = <obiettivo>, 10 = sopra.
+- Direzione: 10 = <direzione principale>, 5 = <seconda strada>, 0 = <ruoli da evitare>.
+- Lingue: <lingue e livelli>.
 
-Gli stipendi stimati sono **stime**: scrivilo.
+**Si scartano senza voti,** con una riga di motivo: <ruoli da evitare>, stage, professioni lontane, fuori regione sotto <soglia di trasferimento>.
 
 ---
 
@@ -72,10 +85,10 @@ Gli stipendi stimati sono **stime**: scrivilo.
 
 ### File di scansione
 Crea `ricerche/annunci/AAAA-MM-GG.md` con:
-1. **tabella A** (azienda, ruolo, luogo, link, stipendio stimato, perché è un match, CV preparato);
-2. **tabella B** (azienda, ruolo, luogo, link, il dubbio principale);
+1. **tabella A** (punteggio con la fascia, azienda, ruolo, luogo, link, stipendio stimato, cosa alza e cosa abbassa, CV preparato);
+2. **tabella B** (punteggio con la fascia, azienda, ruolo, luogo, link, il dubbio principale);
 3. **conteggio dei C** (numero e motivi principali);
-4. **copertura:** fonti controllate e fonti non controllate, da fare la volta dopo;
+4. **copertura:** fonti controllate e non controllate, da fare la volta dopo, più quante pagine carriere sono state lette e quante no;
 5. per ogni A e B, il **testo completo dell'annuncio** in fondo al file.
 
 ### Per ogni match A
@@ -86,7 +99,7 @@ Crea `ricerche/annunci/AAAA-MM-GG.md` con:
 
 ### Alla fine
 - Se la cartella è un repository git: commit (e push, se previsto).
-- Riepilogo breve per <Nome>: quanti annunci letti, gli A con link e file pronti, i B in una riga ciascuno, quante candidature mancano per l'obiettivo del mese (foglio "Riepilogo mensile").
+- Riepilogo breve per <Nome>: quanti annunci letti, gli A con punteggio, link e file pronti, i B in una riga ciascuno, quante candidature mancano per l'obiettivo del mese (foglio "Riepilogo mensile").
 
 ---
 

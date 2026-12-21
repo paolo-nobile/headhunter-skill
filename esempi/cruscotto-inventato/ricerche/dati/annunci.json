@@ -1,0 +1,265 @@
+{
+  "annunci": [
+    {
+      "titolo": "Chargée de communication 80%",
+      "azienda": "Fondation Exemple Santé",
+      "luogo": "Losanna",
+      "stipendio": "82'000 (stima, al 100%)",
+      "stato": "da candidare",
+      "requisiti": [
+        {
+          "testo": "Formazione in comunicazione",
+          "tipo": "obbligatorio",
+          "copertura": 0.5,
+          "prova": "attestato federale in corso, esame a maggio 2027",
+          "ambito": "formazione"
+        },
+        {
+          "testo": "3 anni di esperienza nella comunicazione",
+          "tipo": "obbligatorio",
+          "copertura": 1,
+          "prova": "dal 2022 unica responsabile in fondazione",
+          "principale": true
+        },
+        {
+          "testo": "Gestione di sito e newsletter",
+          "tipo": "obbligatorio",
+          "copertura": 1,
+          "prova": "sito rifatto, newsletter a circa 1'800 iscritti"
+        },
+        {
+          "testo": "Organizzazione di eventi",
+          "tipo": "obbligatorio",
+          "copertura": 1,
+          "prova": "serata donatori con 220 persone"
+        },
+        {
+          "testo": "Raccolta fondi",
+          "tipo": "preferenziale",
+          "copertura": 0.5,
+          "prova": "modulo di donazione online, risultati da verificare"
+        },
+        {
+          "testo": "Inglese",
+          "tipo": "preferenziale",
+          "copertura": 1,
+          "prova": "buono",
+          "ambito": "lingue"
+        }
+      ],
+      "voti": {
+        "lingue": {
+          "voto": 10,
+          "certezza": "verificato",
+          "prova": "francese madrelingua"
+        },
+        "formazione": {
+          "voto": 5,
+          "certezza": "stima",
+          "prova": "titolo in corso"
+        },
+        "mansioni": {
+          "voto": 9,
+          "certezza": "verificato",
+          "prova": "quasi tutte già svolte"
+        },
+        "livello": {
+          "voto": 8,
+          "certezza": "stima",
+          "prova": "stessa responsabilità, titolo più alto"
+        },
+        "settore": {
+          "voto": 9,
+          "certezza": "verificato",
+          "prova": "fondazione di ricerca"
+        },
+        "risultati": {
+          "voto": 6,
+          "certezza": "verificato",
+          "prova": "numeri su newsletter ed eventi"
+        },
+        "stipendio": {
+          "voto": 7,
+          "certezza": "stima",
+          "prova": "stima"
+        },
+        "direzione": {
+          "voto": 10,
+          "certezza": "verificato",
+          "prova": "direzione principale"
+        },
+        "condizioni": {
+          "voto": 10,
+          "certezza": "verificato",
+          "prova": "80%, 15 minuti da casa"
+        }
+      },
+      "aggiornato": "2026-12-20"
+    },
+    {
+      "titolo": "Assistante de direction et communication",
+      "azienda": "Institut Modèle de Formation",
+      "luogo": "Morges",
+      "stato": "da decidere",
+      "requisiti": [
+        {
+          "testo": "AFC commerciale",
+          "tipo": "obbligatorio",
+          "copertura": 1,
+          "prova": "AFC 2008",
+          "ambito": "formazione"
+        },
+        {
+          "testo": "5 anni di assistenza di direzione",
+          "tipo": "obbligatorio",
+          "copertura": 1,
+          "prova": "5 anni e mezzo in fondazione",
+          "principale": true
+        },
+        {
+          "testo": "Verbali e organi di direzione",
+          "tipo": "obbligatorio",
+          "copertura": 0.5,
+          "prova": "agenda del direttore; verbali da confermare"
+        },
+        {
+          "testo": "Comunicazione",
+          "tipo": "preferenziale",
+          "copertura": 1,
+          "prova": "quattro anni"
+        }
+      ],
+      "voti": {
+        "lingue": {
+          "voto": 10,
+          "certezza": "verificato",
+          "prova": "francese"
+        },
+        "formazione": {
+          "voto": 10,
+          "certezza": "verificato",
+          "prova": "titolo richiesto"
+        },
+        "mansioni": {
+          "voto": 7,
+          "certezza": "stima",
+          "prova": "direzione sì, organi da confermare"
+        },
+        "livello": {
+          "voto": 9,
+          "certezza": "verificato",
+          "prova": "stesso livello"
+        },
+        "settore": {
+          "voto": 5,
+          "certezza": "stima",
+          "prova": "formazione, affine"
+        },
+        "risultati": {
+          "voto": 4,
+          "certezza": "stima",
+          "prova": "pochi numeri"
+        },
+        "stipendio": {
+          "voto": 8,
+          "certezza": "verificato",
+          "prova": "classe pubblica"
+        },
+        "direzione": {
+          "voto": 5,
+          "certezza": "verificato",
+          "prova": "seconda strada"
+        },
+        "condizioni": {
+          "voto": 7,
+          "certezza": "verificato",
+          "prova": "90%, da negoziare all'80%"
+        }
+      },
+      "aggiornato": "2026-12-20"
+    },
+    {
+      "titolo": "Responsable marketing digital",
+      "azienda": "Assurances Démo SA",
+      "luogo": "Losanna",
+      "stato": "scartata",
+      "requisiti": [
+        {
+          "testo": "Laurea in marketing",
+          "tipo": "obbligatorio",
+          "copertura": 0,
+          "prova": "",
+          "ambito": "formazione"
+        },
+        {
+          "testo": "5 anni di marketing digitale",
+          "tipo": "obbligatorio",
+          "copertura": 0,
+          "prova": "",
+          "principale": true
+        },
+        {
+          "testo": "Tedesco C1",
+          "tipo": "obbligatorio",
+          "copertura": 0.5,
+          "prova": "livello 'buono' da certificare",
+          "ambito": "lingue"
+        },
+        {
+          "testo": "Gestione di un team",
+          "tipo": "obbligatorio",
+          "copertura": 0,
+          "prova": ""
+        }
+      ],
+      "voti": {
+        "lingue": {
+          "voto": 4,
+          "certezza": "stima",
+          "prova": "tedesco sotto il livello"
+        },
+        "formazione": {
+          "voto": 2,
+          "certezza": "verificato",
+          "prova": "titolo assente"
+        },
+        "mansioni": {
+          "voto": 2,
+          "certezza": "stima",
+          "prova": "sito e newsletter, niente campagne"
+        },
+        "livello": {
+          "voto": 2,
+          "certezza": "verificato",
+          "prova": "due livelli sopra"
+        },
+        "settore": {
+          "voto": 8,
+          "certezza": "verificato",
+          "prova": "4 anni nelle assicurazioni"
+        },
+        "risultati": {
+          "voto": 2,
+          "certezza": "stima",
+          "prova": "nessuno su campagne"
+        },
+        "stipendio": {
+          "voto": 10,
+          "certezza": "verificato",
+          "prova": "sopra l'obiettivo"
+        },
+        "direzione": {
+          "voto": 5,
+          "certezza": "stima",
+          "prova": "vicina"
+        },
+        "condizioni": {
+          "voto": 3,
+          "certezza": "verificato",
+          "prova": "solo 100%"
+        }
+      },
+      "aggiornato": "2026-12-20"
+    }
+  ]
+}

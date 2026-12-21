@@ -54,6 +54,8 @@ Il codice è più rigido nei certificati in tedesco; in francese e in italiano �
 
 jobs.ch e jobup.ch (stesso gruppo; jobup forte in Romandia e Ticino), jobscout24.ch, LinkedIn, Indeed, Job-Room, portale ufficiale delle offerte della Confederazione, portali dei concorsi cantonali e comunali, università e scuole universitarie professionali, portali di nicchia (es. medienjobs.ch per media e comunicazione), agenzie di selezione (Adecco, Manpower, Randstad, Hays, Michael Page e altre). A livello locale contano molto i giornali regionali, i fogli ufficiali e le newsletter dei comuni.
 
+**Tutte le aziende di un cantone:** il registro di commercio è pubblicato come dato aperto (servizio SPARQL della Confederazione, `https://ld.admin.ch/query`) con nome, scopo, indirizzo e forma giuridica. `scripts/censimento.js` lo scarica per cantone o per comune (`references/territorio.md`). Non contiene né siti né numero di dipendenti, e mancano gli enti non iscritti: amministrazioni cantonali e comunali, molte scuole.
+
 ## 6. Basi legali utili
 
 - **Termini di disdetta** (art. 335c CO, salvo accordi scritti diversi): un mese nel primo anno di servizio, due mesi dal secondo al nono anno, tre mesi dopo.

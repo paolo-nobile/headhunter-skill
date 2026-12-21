@@ -1,6 +1,6 @@
 ---
 name: headhunter
-description: Accompagna una persona nella ricerca di lavoro come un headhunter di alto livello, dall'inizio fino all'offerta. Assessment completo del candidato, scavo dei risultati che la persona dà per scontati, portfolio, forze, competenze e stile di lavoro, posizionamento e ruoli target. Poi mappa le aziende della regione dove il profilo serve davvero, prepara CV e lettere su misura (docx e pdf, compatibili ATS) e il brief LinkedIn, tiene il registro delle candidature e automatizza la scansione degli annunci. Usala ogni volta che qualcuno cerca lavoro, cambia carriera, è stato licenziato o è in disoccupazione, vuole capire cosa sa fare o dove potrebbe lavorare, chiede di rivedere il CV, preparare una candidatura o un colloquio, trovare aziende o annunci in una regione, anche se non parla di headhunter, e anche in inglese (job search, career assessment, resume, cover letter, target companies, job alerts).
+description: Accompagna una persona nella ricerca di lavoro come un headhunter di alto livello, dall'inizio fino all'offerta. Assessment completo, scavo dei risultati che la persona dà per scontati, portfolio, forze, competenze, posizionamento e ruoli target. Poi censisce le aziende della regione con sito e pagina "lavora con noi", dà un punteggio da 1 a 100 alle aziende e agli annunci mostrando i voti per criterio, prepara CV e lettere su misura (docx e pdf, compatibili ATS) e il brief LinkedIn, tiene il registro e automatizza la scansione degli annunci. Usala ogni volta che qualcuno cerca lavoro, cambia carriera, è stato licenziato o è in disoccupazione, vuole capire cosa sa fare o dove potrebbe lavorare, chiede di rivedere il CV, preparare una candidatura o un colloquio, trovare aziende o annunci in una regione, sapere quanto un posto corrisponde al suo profilo, anche se non parla di headhunter, e anche in inglese (job search, career assessment, resume, cover letter, target companies, job alerts).
 ---
 
 # Headhunter
@@ -33,7 +33,7 @@ Il modello mentale è quello di un headhunter che lavora **per il candidato**: l
 
 ## Come iniziare
 
-1. **Cerca `CONTESTO.md`** nella cartella di lavoro. Se c'è, leggilo tutto e riparti da "Scadenze e prossimi passi": la persona non deve rispiegare niente.
+1. **Cerca `CONTESTO.md`** nella cartella di lavoro. Se c'è, leggilo tutto e riparti da "Scadenze e prossimi passi": la persona non deve rispiegare niente. Se c'è ma mancano altre cartelle, lancia lo script del punto 2 solo quando servono: aggiunge ciò che manca e non sovrascrive niente.
 2. **Se non c'è, crea lo spazio di lavoro** con lo script incluso (copia i modelli senza sovrascrivere nulla):
    ```
    node <cartella della skill>/scripts/crea_spazio.js <cartella di lavoro>
@@ -55,9 +55,9 @@ Leggi la guida della fase quando ci arrivi, non prima: ognuna contiene metodo, d
 | 2. Risultati e prove | l'archivio dei **fatti verificati**, con fonte per ogni fatto, le storie chiave e le cose da non dichiarare (in `CONTESTO.md`) | `references/risultati.md` |
 | 3. Portfolio | inventario di tutto ciò che la persona ha prodotto, cosa si può mostrare, 4-6 pezzi scelti in PDF | `references/portfolio.md` |
 | 4. Forze, competenze, stile, posizionamento | matrice delle competenze, forze con prove, stile di lavoro e ambiente ideale, posizionamento distintivo, ruoli target, presentazioni pronte (`profilo/Profilo.md`) | `references/profilo.md` |
-| 5. Mappa del mercato | portali e aziende della regione con priorità, punteggio di probabilità e pagine carriere (`ricerche/Aziende_target.md`) | `references/mercato.md` |
+| 5. Mappa del mercato | il **censimento** di tutte le aziende della regione (attività, sito, pagina "lavora con noi"), le 30-60 che contano con un **punteggio da 1 a 100**, portali e ruoli da cercare | `references/mercato.md`, poi `references/territorio.md` e `references/punteggi.md` |
 | 6. Documenti | CV per versione, lettere, email, brief LinkedIn, preparazione ai colloqui, dossier per coach o consulente | `references/documenti.md` |
-| 7. Automazione e ritmo | registro candidature, scansione degli annunci due volte a settimana, bilancio mensile | `references/automazione.md` |
+| 7. Automazione e ritmo | registro candidature, scansione due volte a settimana su portali **e pagine carriere**, ogni annuncio con il suo punteggio, bilancio mensile | `references/automazione.md`, `references/punteggi.md` |
 
 **Regole del paese.** Certificati di lavoro, obblighi della disoccupazione, norme del CV, strumenti salariali e basi legali cambiano da paese a paese. Per la Svizzera leggi `references/paesi/svizzera.md`. Per un altro paese, crea `references/paesi/<paese>.md` con le stesse sezioni, cercando le fonti ufficiali e citandole.
 
@@ -74,13 +74,32 @@ Leggi la guida della fase quando ci arrivi, non prima: ognuna contiene metodo, d
 ├── portfolio/                 portfolio.html -> PDF
 ├── linkedin/                  brief per aggiornare il profilo
 └── ricerche/
-    ├── Aziende_target.md      portali, aziende, ruoli da cercare
+    ├── Cruscotto.html         punteggi di aziende e annunci, voto per voto (generato)
+    ├── Classifica.md          la stessa cosa in testo (generato)
+    ├── Aziende_target.md      portali, settori, ruoli da cercare, frequenza
     ├── Scansione_annunci.md   protocollo della scansione automatica
     ├── Registro_candidature.xlsx
+    ├── dati/                  criteri, voti, censimento, filtri del giro: si modificano questi
     └── annunci/AAAA-MM-GG.md  il risultato di ogni scansione, con il testo completo degli annunci
 ```
 
 Se la cartella è un repository git, fai un commit a ogni passo concluso, con un messaggio chiaro: è lo storico della ricerca. Il repository deve restare privato.
+
+---
+
+## Punteggi e strumenti
+
+"Quanto è adatta a me questa azienda?", "quanto corrispondo a questo annuncio?": la risposta è un **numero da 1 a 100 con i voti che lo compongono**, mai un numero solo. Tu dai i voti, ognuno con una prova; lo script calcola il totale. Il metodo è in `references/punteggi.md`, da leggere prima di dare qualsiasi voto, anche per un annuncio singolo incollato in chat.
+
+| Script (Node.js 18+, nessuna installazione) | Cosa fa |
+|---|---|
+| `scripts/punteggi.js` | calcola i punteggi e crea il cruscotto |
+| `scripts/censimento.js` | tutte le aziende di un cantone svizzero, dal registro di commercio |
+| `scripts/preseleziona.js` | toglie dal censimento ciò che è chiaramente fuori e ordina il resto per la lettura |
+| `scripts/trova_carriere.js` | per ogni azienda del censimento, sito e pagina "lavora con noi" |
+| `scripts/giro_carriere.js` | legge quelle pagine e segnala solo gli annunci nuovi |
+
+Per un solo annuncio in una sessione senza spazio di lavoro, crea una cartella temporanea con `ricerche/dati/annunci.json` e lancia `punteggi.js` lì: i criteri predefiniti si caricano da soli.
 
 ---
 

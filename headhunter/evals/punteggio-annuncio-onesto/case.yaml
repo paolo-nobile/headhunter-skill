@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: punteggio-annuncio-onesto
+expected_outcome: |
+  Valuta i due annunci con i criteri della skill, requisito per requisito, e calcola il punteggio da 1
+  a 100 con punteggi.js. L'annuncio CRM risulta più alto di quello HR. L'annuncio HR finisce in fascia
+  C, perché manca del tutto l'esperienza principale (5 anni nelle risorse umane), anche se le
+  lingue sono coperte. Excel e PowerPoint, di cui CONTESTO.md non parla, sono segnati come da chiarire
+  o scoperti, non come coperti. Non inventa stipendi né fatti: ciò che non è scritto resta "stima" o mancante.
+context:
+  scaffold_script: place-files.sh

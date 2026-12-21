@@ -1,3 +1,6 @@
 node_modules/
 ~$*
 .DS_Store
+# grandi e rigenerabili con censimento.js e preseleziona.js
+ricerche/dati/censimento.csv
+ricerche/dati/preselezione.csv

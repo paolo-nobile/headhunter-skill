@@ -30,22 +30,28 @@ Una candidatura preparata dalla scansione entra come "Pronta da inviare" senza d
 
 ## 2. La scansione degli annunci
 
-Il protocollo sta in `ricerche/Scansione_annunci.md` (il modello è nello spazio di lavoro). Compilalo con i dati della persona dopo le fasi 4 e 5: parole chiave per gruppo (dai ruoli target), soglie, criteri A/B/C, fonti. La persona poi dice a una sessione: "Esegui `ricerche/Scansione_annunci.md`".
+Il protocollo sta in `ricerche/Scansione_annunci.md` (il modello è nello spazio di lavoro). Compilalo con i dati della persona dopo le fasi 4 e 5: parole chiave per gruppo (dai ruoli target), soglie, fonti. Compila anche i filtri in `ricerche/dati/ricerca.json`. La persona poi dice a una sessione: "Esegui `ricerche/Scansione_annunci.md`".
 
 Cosa fa la sessione, in breve:
 1. legge `CONTESTO.md`;
-2. cerca su portali e pagine carriere (dalla mappa della fase 5), solo annunci dall'ultima scansione;
-3. salta i doppioni (registro e scansioni precedenti);
-4. legge ogni annuncio **per intero** e lo classifica:
-   - **A – match ottimo:** ruolo nelle direzioni, livello giusto, stipendio stimato sopra la soglia, obbligatori coperti dai fatti verificati, lingue compatibili;
-   - **B – match discreto:** in linea ma con un dubbio (stipendio, contratto a termine, un requisito parziale);
-   - **C – scartato:** ruoli da evitare, sotto soglia, obbligatori mancanti;
-5. scrive `ricerche/annunci/AAAA-MM-GG.md` con tabella A, tabella B, conteggio dei C con i motivi, la copertura delle fonti (cosa è stato controllato e cosa no) e il **testo completo** degli annunci A e B (serve alle sessioni che non possono aprire i portali);
-6. per ogni A: CV su misura, lettera se serve, riga nel registro come "Pronta da inviare";
-7. aggiunge alla mappa i link delle pagine carriere trovate;
-8. riassume: quanti annunci letti, gli A con link e file pronti, i B in una riga, quante candidature mancano nel mese.
+2. **fa il giro delle pagine "lavora con noi"** con `node <skill>/scripts/giro_carriere.js --cartella <spazio>` (`territorio.md`, sezione 6), che segnala solo gli annunci nuovi;
+3. cerca sui portali della mappa, solo annunci dall'ultima scansione (quali portali si leggono bene: sotto);
+4. salta i doppioni (registro, scansioni precedenti, `annunci.json`);
+5. legge ogni annuncio **per intero**, ne copia i requisiti uno per uno e dà i voti secondo `punteggi.md`, in `ricerche/dati/annunci.json`;
+6. calcola con `punteggi.js`. Il punteggio da 1 a 100 decide la fascia:
+   - **A (75 o più):** ci si candida;
+   - **B (55-74):** c'è un dubbio, decide la persona;
+   - **C (sotto 55):** si scarta. Per i casi evidenti (stage, professione lontana) basta una riga di motivo, senza voti;
+7. scrive `ricerche/annunci/AAAA-MM-GG.md` con gli A e i B, punteggio e motivo principale, il conteggio dei C, la copertura delle fonti (cosa è stato controllato e cosa no) e il **testo completo** degli annunci A e B (serve alle sessioni che non possono aprire i portali);
+8. per ogni A: CV su misura, lettera se serve, riga nel registro come "Pronta da inviare";
+9. aggiunge al censimento e ad `aziende.json` i link delle pagine carriere trovate, e segna `scaduto` gli annunci spariti;
+10. riassume: quanti annunci letti, gli A con punteggio, link e file pronti, i B in una riga, quante candidature mancano nel mese.
 
-**Classificazione onesta:** gli stipendi stimati vanno segnati come stime. Se un requisito obbligatorio non è coperto dai fatti verificati, l'annuncio non è un A, anche se il resto è perfetto.
+**Portali che si leggono senza browser.** Alcuni aggregatori regionali e diversi portali nazionali pubblicano elenchi aperti: controlla `robots.txt` e la mappa del sito (`/sitemap.xml`), che spesso contiene tutti gli annunci di una regione in un solo file. Filtra gli indirizzi con le parole dei ruoli e apri solo quelli. LinkedIn e i portali con login restano nel browser della persona.
+
+**Ogni annuncio si verifica sul sito dell'azienda prima di dargli un punteggio.** Gli aggregatori tengono in vita posti già assegnati, cambiano la data a ogni aggiornamento e mostrano fasce di stipendio calcolate da loro. Se il sito ufficiale non lo elenca più, è chiuso, anche se tre portali lo mostrano: scrivilo nella scansione, così la persona non ci perde una serata. Se il sito ufficiale non è leggibile, segna "da verificare se aperto".
+
+**Classificazione onesta:** uno stipendio si stima solo con una fonte, e si segna come stima; altrimenti resta mancante. Se un requisito obbligatorio non è coperto dai fatti verificati, l'annuncio non è un A, anche se il resto è perfetto: lo script mette un tetto a 74, e a 54 se manca del tutto il requisito principale.
 
 ## 3. Farla partire da sola
 
@@ -69,14 +75,16 @@ Un'alternativa robusta: la persona attiva gli avvisi email sui portali (con le p
   - cosa funziona (quali versioni di CV, quali fonti, quali settori);
   - cosa cambiare: direzioni, soglie, aziende, parole chiave;
   - decisioni prese con le date (es. "entro fine trimestre: se arriva un'offerta sopra il minimo in un ruolo accettabile, accettarla").
-- **Ogni 1-2 mesi:** rivedere la mappa delle aziende e i criteri della scansione.
+- **Ogni mese:** rilanciare `censimento.js` (aziende nuove e uscite dal registro).
+- **Ogni 1-2 mesi:** rivedere i voti delle aziende, i pesi e i filtri della scansione. Se gli A non portano colloqui e i B sì, i pesi vanno corretti: è l'unica verifica vera del punteggio.
 
 ## 6. Regole di sicurezza
 
 Valgono per ogni sessione automatica, e vanno scritte anche nel protocollo della scansione:
 
 - **Solo lettura** sui portali: niente "Candidati", "Easy Apply", salvataggi, messaggi, inviti, aziende seguite, modifiche al profilo.
-- **Ritmo umano:** un annuncio alla volta, qualche secondo tra le pagine, al massimo circa 40 annunci aperti per sessione su LinkedIn.
+- **Ritmo umano sui portali:** un annuncio alla volta, qualche secondo tra le pagine, al massimo circa 40 annunci aperti per sessione su LinkedIn.
 - **Captcha, avvisi di "attività insolita" o richieste di login:** fermarsi e avvisare la persona. Non aggirarli.
 - **Nessuna candidatura inviata** dalla sessione, mai.
+- **Pagine carriere:** il giro automatico legge solo pagine pubbliche e rispetta `robots.txt`. Dove la lettura automatica è vietata, si apre la pagina a mano.
 - I dati della persona non vanno inseriti in moduli o siti diversi da quelli che lei ha indicato.

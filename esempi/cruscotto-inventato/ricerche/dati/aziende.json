@@ -1,0 +1,271 @@
+{
+ "aziende": [
+  {
+   "nome": "Fondation Exemple Santé",
+   "luogo": "Losanna",
+   "settore": "Sanità e sociale",
+   "cosa_fa": "Fondazione di ricerca medica (inventata), circa 120 persone.",
+   "ruoli": [
+    "Chargée de communication",
+    "Relazioni con i donatori"
+   ],
+   "voti": {
+    "funzione_in_loco": {
+     "voto": 10,
+     "certezza": "verificato",
+     "prova": "tre persone nella comunicazione, pagina del team"
+    },
+    "segnali_assunzione": {
+     "voto": 9,
+     "certezza": "verificato",
+     "prova": "annuncio per la comunicazione a novembre"
+    },
+    "vantaggio_profilo": {
+     "voto": 9,
+     "certezza": "verificato",
+     "prova": "comunicazione, donatori ed eventi: esattamente ciò che ha fatto"
+    },
+    "struttura": {
+     "voto": 6,
+     "certezza": "verificato",
+     "prova": "circa 120 persone"
+    },
+    "stipendio": {
+     "voto": 6,
+     "certezza": "stima",
+     "prova": "stima: settore non profit"
+    },
+    "sede": {
+     "voto": 10,
+     "certezza": "verificato",
+     "prova": "15 minuti"
+    },
+    "lingue": {
+     "voto": 8,
+     "certezza": "stima",
+     "prova": "francese, inglese utile"
+    },
+    "cultura": {
+     "stelle": 4.1,
+     "recensioni": 38,
+     "prova": "voto complessivo"
+    },
+    "equilibrio": {
+     "stelle": 4.3,
+     "recensioni": 38,
+     "prova": "part time frequente"
+    },
+    "direzione": {
+     "stelle": 3.7,
+     "recensioni": 38,
+     "prova": "voto alla direzione"
+    },
+    "contatti": {
+     "voto": 6,
+     "certezza": "stima",
+     "prova": "un'ex collega ci lavora"
+    },
+    "canale": {
+     "voto": 10,
+     "certezza": "verificato",
+     "prova": "pagina carriere attiva"
+    }
+   },
+   "aggiornato": "2026-12-20"
+  },
+  {
+   "nome": "Institut Modèle de Formation",
+   "luogo": "Morges",
+   "settore": "Istruzione e ricerca",
+   "cosa_fa": "Scuola professionale (inventata), circa 200 persone.",
+   "ruoli": [
+    "Assistente di direzione e comunicazione"
+   ],
+   "voti": {
+    "funzione_in_loco": {
+     "voto": 8,
+     "certezza": "verificato",
+     "prova": "una responsabile comunicazione"
+    },
+    "segnali_assunzione": {
+     "voto": 5,
+     "certezza": "stima",
+     "prova": "annunci solo per docenti"
+    },
+    "vantaggio_profilo": {
+     "voto": 7,
+     "certezza": "stima",
+     "prova": "ruoli misti direzione e comunicazione"
+    },
+    "struttura": {
+     "voto": 8,
+     "certezza": "verificato",
+     "prova": "ente con classi salariali"
+    },
+    "stipendio": {
+     "voto": 8,
+     "certezza": "verificato",
+     "prova": "classi salariali pubbliche"
+    },
+    "sede": {
+     "voto": 9,
+     "certezza": "verificato",
+     "prova": "20 minuti"
+    },
+    "lingue": {
+     "voto": 7,
+     "certezza": "stima",
+     "prova": "francese"
+    },
+    "stabilita": {
+     "voto": 8,
+     "certezza": "stima",
+     "prova": "finanziamento pubblico"
+    },
+    "contatti": {
+     "voto": 0,
+     "certezza": "stima",
+     "prova": "nessuno"
+    },
+    "canale": {
+     "voto": 10,
+     "certezza": "verificato",
+     "prova": "portale dei concorsi"
+    }
+   },
+   "aggiornato": "2026-12-20"
+  },
+  {
+   "nome": "Assurances Démo SA",
+   "luogo": "Losanna",
+   "settore": "Banche, finanza e assicurazioni",
+   "cosa_fa": "Assicurazione (inventata), sede regionale.",
+   "ruoli": [
+    "Comunicazione interna"
+   ],
+   "voti": {
+    "funzione_in_loco": {
+     "voto": 3,
+     "certezza": "stima",
+     "prova": "comunicazione a Zurigo"
+    },
+    "segnali_assunzione": {
+     "voto": 5,
+     "certezza": "verificato",
+     "prova": "annunci per consulenti"
+    },
+    "vantaggio_profilo": {
+     "voto": 5,
+     "certezza": "stima",
+     "prova": "conosce il settore"
+    },
+    "struttura": {
+     "voto": 10,
+     "certezza": "verificato",
+     "prova": "gruppo nazionale"
+    },
+    "stipendio": {
+     "voto": 8,
+     "certezza": "stima",
+     "prova": "stima"
+    },
+    "sede": {
+     "voto": 10,
+     "certezza": "verificato",
+     "prova": "in città"
+    },
+    "lingue": {
+     "voto": 5,
+     "certezza": "stima",
+     "prova": "tedesco richiesto"
+    },
+    "cultura": {
+     "stelle": 3.4,
+     "recensioni": 210,
+     "prova": "gruppo intero"
+    },
+    "direzione": {
+     "stelle": 3,
+     "recensioni": 210,
+     "prova": "gruppo intero"
+    },
+    "equilibrio": {
+     "stelle": 3.6,
+     "recensioni": 210,
+     "prova": "gruppo intero"
+    },
+    "contatti": {
+     "voto": 5,
+     "certezza": "stima",
+     "prova": "ex datore di lavoro nello stesso settore"
+    },
+    "canale": {
+     "voto": 10,
+     "certezza": "verificato",
+     "prova": "portale"
+    }
+   },
+   "aggiornato": "2026-12-20"
+  },
+  {
+   "nome": "Atelier Fictif Sàrl",
+   "luogo": "Vevey",
+   "settore": "Marketing, comunicazione e pubblicità",
+   "cosa_fa": "Piccola agenzia (inventata).",
+   "ruoli": [
+    "Project manager"
+   ],
+   "tetti": [
+    "sotto_minimo"
+   ],
+   "voti": {
+    "funzione_in_loco": {
+     "voto": 8,
+     "certezza": "verificato",
+     "prova": "agenzia di comunicazione"
+    },
+    "segnali_assunzione": {
+     "voto": 6,
+     "certezza": "verificato",
+     "prova": "un annuncio"
+    },
+    "vantaggio_profilo": {
+     "voto": 5,
+     "certezza": "stima",
+     "prova": "in parte"
+    },
+    "struttura": {
+     "voto": 1,
+     "certezza": "verificato",
+     "prova": "6 persone"
+    },
+    "stipendio": {
+     "voto": 1,
+     "certezza": "verificato",
+     "prova": "fascia indicata sotto il minimo"
+    },
+    "sede": {
+     "voto": 7,
+     "certezza": "verificato",
+     "prova": "30 minuti"
+    },
+    "lingue": {
+     "voto": 7,
+     "certezza": "stima",
+     "prova": "francese"
+    },
+    "contatti": {
+     "voto": 0,
+     "certezza": "stima",
+     "prova": "nessuno"
+    },
+    "canale": {
+     "voto": 5,
+     "certezza": "verificato",
+     "prova": "indirizzo generico"
+    }
+   },
+   "aggiornato": "2026-12-20"
+  }
+ ]
+}
