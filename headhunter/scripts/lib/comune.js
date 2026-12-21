@@ -57,6 +57,30 @@ function scriviCsv(file, righe, colonne) {
   fs.renameSync(tmp, file);
 }
 
+// Le colonne di censimento.csv. "indizi" arriva dai territori già pronti, dove il registro completo non c'è (vedi territorio_pronto.js)
+const COLONNE_CENSIMENTO = ["uid", "nome", "forma", "comune", "cap", "via", "settore", "tipo", "attivita", "indizi", "sito", "stato_sito", "descrizione_sito", "carriere", "stato_carriere", "controllato_il", "note", "registro", "nel_registro_dal_censimento"];
+// censimento.csv ha tutte le aziende ed è troppo grande per Git; siti.csv ha solo quelle già controllate (sito, pagina
+// "lavora con noi", note) ed è piccolo: va salvato, così la ricerca dei siti non si rifà mai da capo.
+const COLONNE_SITI = ["uid", "nome", "comune", "settore", "tipo", "sito", "stato_sito", "descrizione_sito", "carriere", "stato_carriere", "controllato_il", "note"];
+const chiave = (r) => r.uid || r.nome;
+function leggiCensimento(dati) {
+  const grande = path.join(dati, "censimento.csv"), piccolo = path.join(dati, "siti.csv");
+  const siti = fs.existsSync(piccolo) ? leggiCsv(piccolo) : [];
+  if (!fs.existsSync(grande)) return { righe: siti, completo: false };
+  const righe = leggiCsv(grande), per = new Map(siti.map((r) => [chiave(r), r]));
+  for (const r of righe) { // vince il controllo più recente; a parità di data vale censimento.csv, dove si corregge a mano
+    const s = per.get(chiave(r));
+    if (s && (s.controllato_il || "") > (r.controllato_il || "")) for (const c of COLONNE_SITI.slice(5)) r[c] = s[c] || (c === "note" ? r[c] : "") || "";
+  }
+  return { righe, completo: true };
+}
+function salvaSiti(dati, righe) {
+  const file = path.join(dati, "siti.csv"), presenti = new Set(righe.map(chiave));
+  const altre = fs.existsSync(file) ? leggiCsv(file).filter((r) => !presenti.has(chiave(r))) : []; // es. comuni fuori da questo censimento
+  const viste = [...righe.filter((r) => r.controllato_il || r.sito || r.carriere || r.note), ...altre];
+  if (viste.length) scriviCsv(file, viste.sort((x, y) => (chiave(x) < chiave(y) ? -1 : 1)), COLONNE_SITI);
+}
+
 const leggiJson = (file, predefinito) => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : predefinito);
 function scriviJson(file, dati) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -246,4 +270,4 @@ async function inParallelo(elementi, n, fn) {
   }));
 }
 
-module.exports = { argomenti, attendi, collegamenti, decodifica, eRete, entro, imposta, inParallelo, leggiCsv, leggiCsvTesto, leggiJson, normale, oggi, permesso, risponde, scarica, scriviCsv, scriviJson, testoDaHtml };
+module.exports = { COLONNE_CENSIMENTO, argomenti, attendi, collegamenti, decodifica, eRete, entro, imposta, inParallelo, leggiCensimento, leggiCsv, leggiCsvTesto, leggiJson, normale, oggi, permesso, risponde, salvaSiti, scarica, scriviCsv, scriviJson, testoDaHtml };

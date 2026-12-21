@@ -35,6 +35,7 @@ Lo spazio di lavoro ha un generatore in `cv/` (A4, colonna singola, compatibile 
 - Ogni versione è un file di contenuti in `cv/variants/<nome>.js` (vedi `cv/variants/esempio-it.js`).
 - `node build.js <nome>` genera `out/<file>.docx` e `.pdf` (il PDF richiede LibreOffice).
 - Le lettere stanno in `cv/letters/<nome>.js`: `node letter.js <nome>`.
+- **Senza Node.js** (per esempio ChatGPT nel browser): scrivi gli stessi contenuti in un file `.json` con le stesse chiavi e usa `python headhunter.py cv <file>.json` o `lettera <file>.json`. L'impaginazione è la stessa. `contact` è una lista di righe nel CV e una riga sola nella lettera. Se mancano telefono o indirizzo scrivi `[telefono]`: lo script ricorda di completarlo.
 - Per una candidatura nuova: copia la versione più vicina, dai un nome nuovo al file e cambia `file`, poi adatta titolo, profilo, ordine delle competenze e dei punti.
 - Tieni in `cv/README.md` una tabella delle versioni (nome, file, uso).
 - Opzioni di una versione: `photo` (percorso di un PNG quadrato, ritagliato tondo o no), `bodySize` (20 = 10pt, 21 = 10.5pt), `airy` (più interlinea, per le versioni su due pagine), `extra` (sezione aggiuntiva).
@@ -48,6 +49,7 @@ Lo spazio di lavoro ha un generatore in `cv/` (A4, colonna singola, compatibile 
 - **Competenze:** raggruppate per etichetta, con i livelli dichiarati; prima quelle chieste dall'annuncio.
 - **Esperienze:** 2-4 punti per ruolo, ordinati per pertinenza con l'annuncio; un numero dove esiste; i ruoli meno pertinenti in una riga sola.
 - **Periodi vuoti:** una riga, con cosa si è fatto in quel periodo.
+- **Se i fatti sono pochi, il CV è corto.** Mezza pagina vera vale più di una pagina riempita: niente frasi che la persona non ha detto. Il rimedio è tornare alla fase 2 e fare altre domande, non scrivere di più.
 - **Lunghezza:** una pagina a 10pt, oppure due pagine a 10.5pt con `airy: true` e la seconda piena almeno a metà. Controlla il numero di pagine nel PDF.
 - **ATS:** colonna singola, intestazioni standard, niente testo dentro immagini o caselle, parole chiave dell'annuncio (solo se vere), file `.pdf` (e `.docx` se richiesto).
 - **Dati personali e foto:** secondo le norme del paese (vedi `paesi/`). In alcuni paesi foto e data di nascita sono attese, in altri vanno tolte.
@@ -57,7 +59,7 @@ Lo spazio di lavoro ha un generatore in `cv/` (A4, colonna singola, compatibile 
 
 **Quando:** se l'annuncio la chiede, se la candidatura è via email, per le candidature spontanee.
 
-**Struttura (4-5 paragrafi, una pagina):**
+**Struttura (4-5 paragrafi, una pagina; 3 se i fatti sono pochi):**
 1. Per cosa ci si candida e perché proprio *questa* azienda (un fatto specifico, non un complimento generico).
 2. La storia più forte, raccontata in modo che risponda al requisito principale dell'annuncio.
 3. Il secondo asset (formazione in corso, competenza rara, lingue).

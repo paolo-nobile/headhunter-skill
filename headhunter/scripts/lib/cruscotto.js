@@ -17,10 +17,22 @@ function rigaCriterio(c) {
   return `<tr><td>${e(c.nome)}<small>${e(c.usato_da || "")}</small></td><td>${mancante ? "" : barra(c.voto * 10, `${n1(c.voto)} su 10`)}</td><td class="num">${voto}</td><td class="num">${c.punti === null ? "–" : `${n1(c.punti)} / ${c.peso}`}</td><td class="prova">${c.nd ? "Dato mancante: conta 5 su 10. " : ""}${e(c.prova || "")}${fonte}</td></tr>`;
 }
 
+// Il bottone "Prepara CV e lettera". La pagina non scrive documenti: apre Claude con la richiesta già pronta, che parte solo
+// quando la persona la conferma. Titolo e azienda vengono dal web: si puliscono e si accorciano prima di metterli nel testo.
+const CONCLUSO = /^\s*(?:chius|scadut|scartat|rifiutat|respint|ritirat|inviat)/i;
+const pulito = (s, max) => String(s ?? "").replace(/[\p{C}«»"“”`<>]/gu, " ").replace(/\s+/g, " ").trim().slice(0, max);
+function prepara(x) {
+  const d = x.documenti || {}, pronti = d.cv || d.lettera;
+  const apri = [["Apri il CV", d.cv], ["Apri la lettera", d.lettera]].filter(([, f]) => f).map(([t, f]) => `<a class="bottone chiaro" href="${e(f)}" target="_blank">${t}</a>`).join("");
+  if (CONCLUSO.test(x.stato || "") || (x.tetti || []).includes("scaduto")) return apri ? `<div class="prepara">${apri}</div>` : "";
+  const richiesta = `Usa la skill headhunter. ${pronti ? "Rivedi" : "Prepara"} il CV e la lettera di presentazione per questo annuncio, già valutato in ricerche/dati/annunci.json: «${pulito(x.titolo, 120)}», ${pulito(x.azienda, 80)}. Rileggi prima l'annuncio intero, scrivi nella sua lingua e usa solo i miei fatti verificati. Poi aggiorna il registro, segna i file nel campo "documenti" dell'annuncio e ricalcola il cruscotto. Non inviare niente: controllo e invio io.`;
+  return `<div class="prepara" data-richiesta="${e(richiesta)}">${apri}<a class="bottone" hidden>${pronti ? "Rivedi" : "Prepara"} CV e lettera</a><button type="button" class="bottone chiaro">Copia la richiesta</button><small>Il bottone apre Claude con la richiesta già scritta: la controlli e premi Invio. Se non si apre niente, o se usi ChatGPT, copiala e incollala in una sessione aperta su questa cartella.</small></div>`;
+}
+
 function scheda(x, tipo, sezione) {
   const annuncio = tipo === "annunci";
   const nome = annuncio ? x.titolo : x.nome;
-  const sotto = [annuncio ? x.azienda : x.settore, x.luogo, annuncio ? x.stipendio : "", annuncio ? x.stato : ""].filter(Boolean).map(e).join(" · ");
+  const sotto = [annuncio ? x.azienda : x.settore, x.luogo, annuncio ? x.stipendio : "", annuncio ? x.stato : "", annuncio && x.documenti && (x.documenti.cv || x.documenti.lettera) ? "con " + [x.documenti.cv && "CV", x.documenti.lettera && "lettera"].filter(Boolean).join(" e ") : ""].filter(Boolean).map(e).join(" · ");
   const cerca = [nome, x.azienda, x.settore, x.luogo, x.cosa_fa, (x.ruoli || []).join(" ")].filter(Boolean).join(" ").toLowerCase();
   const righe = x.gruppi.map((g) =>
     `<tr class="gr"><th colspan="2" scope="rowgroup">${e(g.nome)}</th><td class="num">${g.punteggio === null ? "–" : g.punteggio + "/100"}</td><td class="num">${n1(g.punti)} / ${n1(g.peso)}</td><td></td></tr>` + g.criteri.map(rigaCriterio).join("")).join("");
@@ -34,7 +46,7 @@ function scheda(x, tipo, sezione) {
   return `<details class="scheda${classe(sezione, x.livello)}" data-fascia="${e(x.fascia)}" data-punti="${x.punteggio}" data-nome="${e(nome.toLowerCase())}" data-cerca="${e(cerca)}">
 <summary><span class="voto"><strong>${x.punteggio}</strong><small>${x.da}–${x.a}</small></span><span class="chi"><span class="titolo">${e(nome)}</span><small>${sotto}</small></span><span class="fascia">${annuncio ? "Match " : ""}${e(x.fascia)}${x.livello ? `<small>${e(x.livello)}</small>` : ""}</span><span class="gruppi g${x.gruppi.length}">${gruppi}</span></summary>
 <div class="corpo">${x.cosa_fa ? `<p>${e(x.cosa_fa)}</p>` : ""}${(x.ruoli || []).length ? `<p><b>Ruoli da cercare:</b> ${x.ruoli.map(e).join(", ")}</p>` : ""}${x.note ? `<p>${e(x.note)}</p>` : ""}
-<p class="azione"><b>Cosa fare:</b> ${e(x.cosa_fare)}. <span>${collegamenti}</span></p>
+<p class="azione"><b>Cosa fare:</b> ${e(x.cosa_fare)}. <span>${collegamenti}</span></p>${annuncio ? prepara(x) : ""}
 ${tetto}${sapere}${requisiti}<h4>Come si arriva a ${x.punteggio}</h4>
 <div class="scorri"><table><thead><tr><th scope="col">Criterio</th><th scope="col"></th><th scope="col" class="num">Voto</th><th scope="col" class="num">Punti</th><th scope="col">Perché</th></tr></thead><tbody>${righe}</tbody></table></div>
 <p class="nota">Dati certi: ${x.affidabilita}% del peso. L'intervallo ${x.da}–${x.a} mostra dove può arrivare il punteggio quando si verificano stime e dati mancanti.${x.aggiornato ? ` Valutato il ${e(data(x.aggiornato))}.` : ""}</p></div></details>`;
@@ -61,7 +73,7 @@ function elenco(lista, tipo, sezione, vuoto) {
 <div class="lista">${lista.map((x) => scheda(x, tipo, sezione)).join("\n")}</div>`;
 }
 
-function territorio(c) {
+function territorio(c, completo) {
   if (!c.length) return `<p class="vuoto">Nessun censimento. In Svizzera si crea con <code>node censimento.js --cantone TI</code>.</p>`;
   const LIMITE = 3000;
   const attive = c.filter((r) => r.tipo !== "in liquidazione" && r.tipo !== "uscita dal registro" && r.settore !== "Previdenza e fondi");
@@ -79,9 +91,10 @@ function territorio(c) {
   const tot = (k) => righe.reduce((t, [, s]) => t + s[k], 0);
   const con = attive.filter((r) => r.carriere).sort((x, y) => x.settore.localeCompare(y.settore) || x.nome.localeCompare(y.nome));
   const cifra = (n, t) => `<div><strong>${migliaia(n)}</strong><span>${t}</span></div>`;
-  return `<div class="cifre">${cifra(c.length, "iscritte nel registro")}${cifra(tot("operative"), "con un'attività operativa")}${cifra(tot("sito"), "con un sito trovato")}${cifra(tot("carriere"), "con una pagina \"lavora con noi\"")}</div>
+  return `<div class="cifre">${completo ? (c.some((r) => r.tipo !== "operativa") ? cifra(c.length, "iscritte nel registro") : "") + cifra(tot("operative"), "con un'attività operativa") : cifra(c.length, "già controllate")}${cifra(tot("sito"), "con un sito trovato")}${cifra(tot("carriere"), "con una pagina \"lavora con noi\"")}</div>
+${completo ? "" : `<p class="nota">Su questo computer manca l'elenco completo (<code>censimento.csv</code>): qui ci sono solo le aziende già controllate, da <code>siti.csv</code>.</p>`}
 <h3>Settori</h3><div class="scorri"><table><thead><tr><th scope="col">Settore</th><th scope="col">Aziende operative</th><th scope="col" class="num"></th><th scope="col" class="num">Controllate</th><th scope="col" class="num">Con sito</th><th scope="col" class="num">Con carriere</th></tr></thead><tbody>${righe.map(([k, s]) => `<tr><td>${e(k)}</td><td>${barra((s.operative / massimo) * 100, `${s.operative} aziende operative`)}</td><td class="num">${migliaia(s.operative)}</td><td class="num">${migliaia(s.controllate)}</td><td class="num">${migliaia(s.sito)}</td><td class="num">${migliaia(s.carriere)}</td></tr>`).join("")}</tbody></table></div>
-<h3>Pagine "lavora con noi" trovate</h3><p class="nota">Sono quelle lette dal giro automatico. "Probabile" vuol dire che il sito va guardato una volta. L'elenco completo delle aziende, con attività e note, sta in <code>ricerche/dati/censimento.csv</code> e si apre con Excel.</p>
+<h3>Pagine "lavora con noi" trovate</h3><p class="nota">Sono quelle lette dal giro automatico. "Probabile" vuol dire che il sito va guardato una volta. L'elenco completo delle aziende, con attività e note, sta in <code>ricerche/dati/censimento.csv</code>; quelle già controllate, con sito e pagina, in <code>ricerche/dati/siti.csv</code>. Si aprono con Excel.</p>
 <div class="filtri"><label>Cerca <input type="search" data-tabella="carriere" placeholder="azienda, settore, comune"></label><output></output></div>
 <div class="scorri alta"><table id="carriere"><thead><tr><th scope="col">Azienda</th><th scope="col">Comune</th><th scope="col">Settore</th><th scope="col">Cosa fa</th><th scope="col">Sito</th><th scope="col">Pagina</th></tr></thead><tbody>${con.slice(0, LIMITE).map((r) => `<tr><td>${a(r.nome, r.sito)}</td><td>${e(r.comune)}</td><td>${e(r.settore)}</td><td class="prova">${e((r.descrizione_sito || r.attivita || "").slice(0, 160))}</td><td>${e(r.stato_sito)}</td><td>${a("Apri", r.carriere)}</td></tr>`).join("")}</tbody></table></div>${con.length > LIMITE ? `<p class="nota">Qui le prime ${migliaia(LIMITE)} di ${migliaia(con.length)}.</p>` : ""}`;
 }
@@ -97,8 +110,8 @@ ${blocco(criteri.annunci, "Annunci")}${blocco(criteri.aziende, "Aziende")}`;
 }
 
 const STILE = `
-:root{color-scheme:light;--fondo:#f6f7f9;--carta:#fff;--testo:#191919;--quieto:#5d6166;--linea:#e1e4e8;--pieno:#257de0;--vuoto:#dbe9fb;--link:#1b64be;--avviso:#fff5dd;--avviso-linea:#e3b341;--l1:#84b9f3;--l2:#519ced;--l3:#257de0;--l4:#1b60b6;--l5:#0f4a96;--l6:#0a3166}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#121314;--carta:#191919;--testo:#efefef;--quieto:#a6a9ad;--linea:#303336;--pieno:#338ced;--vuoto:#1c3352;--link:#84b9f3;--avviso:#2e2714;--avviso-linea:#8a6a1b;--l1:#1757ac;--l2:#2370cd;--l3:#3f94ef;--l4:#74b0f2;--l5:#a5ccf8;--l6:#d6e8fd}}
+:root{color-scheme:light;--fondo:#f6f7f9;--carta:#fff;--testo:#191919;--quieto:#5d6166;--linea:#e1e4e8;--pieno:#257de0;--vuoto:#dbe9fb;--link:#1b64be;--avviso:#fff5dd;--avviso-linea:#e3b341;--l1:#84b9f3;--l2:#519ced;--l3:#257de0;--l4:#1b60b6;--l5:#0f4a96;--l6:#0a3166;--bottone:#1b60b6;--sul-bottone:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#121314;--carta:#191919;--testo:#efefef;--quieto:#a6a9ad;--linea:#303336;--pieno:#338ced;--vuoto:#1c3352;--link:#84b9f3;--avviso:#2e2714;--avviso-linea:#8a6a1b;--l1:#1757ac;--l2:#2370cd;--l3:#3f94ef;--l4:#74b0f2;--l5:#a5ccf8;--l6:#d6e8fd;--bottone:#84b9f3;--sul-bottone:#0d2038}}
 *{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--testo);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
 main,header{max-width:1120px;margin:0 auto;padding:0 20px}header{padding-top:28px}h1{font-size:26px;line-height:1.2;margin:0 0 4px}h3{font-size:17px;margin:28px 0 8px}h4{font-size:14px;margin:18px 0 6px}
 small{color:var(--quieto);font-size:12.5px}a{color:var(--link)}code{font-size:.92em}
@@ -120,6 +133,7 @@ summary{display:grid;grid-template-columns:72px minmax(0,1.3fr) 104px minmax(0,1
 .riga{display:flex;align-items:center;gap:8px}.riga b{font-size:12.5px;font-weight:600;min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
 .barra{display:block;flex:1;min-width:60px;height:8px;border-radius:4px;background:var(--vuoto);overflow:hidden}.barra i{display:block;height:100%;background:var(--pieno);border-radius:0 4px 4px 0}
 .corpo{border-top:1px solid var(--linea);padding:12px 16px 16px}.corpo p{margin:6px 0;max-width:80ch}.azione a{margin-left:10px}
+.prepara{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.prepara small{flex-basis:100%;max-width:80ch}.bottone{font:inherit;font-size:14px;font-weight:600;line-height:1.3;color:var(--sul-bottone);background:var(--bottone);border:1px solid var(--bottone);border-radius:8px;padding:8px 14px;cursor:pointer;text-decoration:none}.bottone:hover{filter:brightness(1.1)}.bottone.chiaro{color:var(--link);background:none;border-color:var(--linea)}.bottone[hidden]{display:none}
 .tetto{background:var(--avviso);border-left:3px solid var(--avviso-linea);padding:8px 12px;border-radius:4px}.nota{font-size:13px;color:var(--quieto);max-width:90ch}
 .scorri{overflow-x:auto}.alta{max-height:70vh;overflow-y:auto;border:1px solid var(--linea);border-radius:8px;background:var(--carta)}.alta thead th{position:sticky;top:0;background:var(--carta)}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--linea);vertical-align:top}thead th{font-size:12.5px;color:var(--quieto);font-weight:600}
@@ -128,7 +142,7 @@ td small{display:block}.num{text-align:right;white-space:nowrap;font-variant-num
 .cifre{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.cifre div{background:var(--carta);border:1px solid var(--linea);border-radius:10px;padding:14px 16px}.cifre strong{display:block;font-size:26px;font-weight:650;line-height:1.2}.cifre span{font-size:13px;color:var(--quieto)}
 .vuoto{background:var(--carta);border:1px dashed var(--linea);border-radius:10px;padding:24px;color:var(--quieto)}footer{height:48px}
 @media (max-width:760px){.legenda ol{grid-template-columns:1fr;gap:10px}.legenda li{display:grid;grid-template-columns:10px 62px minmax(0,1fr);column-gap:10px;padding:0}.legenda i,.legenda li:first-child i,.legenda li:last-child i{grid-row:1/4;height:auto;margin:0;border-radius:5px}.legenda b{grid-row:1/4;font-size:16px}.legenda strong,.legenda span,.legenda small{grid-column:3}.legenda span{margin:0}summary{grid-template-columns:60px minmax(0,1fr);gap:8px 12px}.fascia{grid-column:2;justify-self:start}.gruppi{grid-column:1/-1}.voto strong{font-size:26px}}
-@media print{nav,.filtri{display:none}section[hidden]{display:block!important}}`;
+@media print{nav,.filtri,.prepara{display:none}section[hidden]{display:block!important}}`;
 
 const CODICE = `
 const schede=[...document.querySelectorAll('nav button')];
@@ -150,13 +164,24 @@ for(const i of document.querySelectorAll('[data-tabella]')){
   const r=[...document.getElementById(i.dataset.tabella).tBodies[0].rows],t=r.map(x=>x.textContent.toLowerCase()),o=i.closest('.filtri').querySelector('output');
   const f=()=>{const q=i.value.toLowerCase().trim();let n=0;r.forEach((x,k)=>{const si=t[k].includes(q);x.hidden=!si;n+=si});o.textContent=n+' di '+r.length};
   i.oninput=f;f();
+}
+// La cartella si ricava da dove sta questa pagina (<cartella>/ricerche/Cruscotto.html): niente percorsi scritti nel file
+const cartella=(()=>{if(location.protocol!=='file:')return '';
+  const p=decodeURIComponent(location.pathname).split('/').slice(0,-2).join('/');
+  return location.host?('//'+location.host+p).replace(/\\//g,'\\\\'):/^\\/[a-z]:/i.test(p)?p.slice(1).replace(/\\//g,'\\\\'):p})();
+for(const d of document.querySelectorAll('[data-richiesta]')){
+  const r=d.dataset.richiesta,apre=d.querySelector('a.bottone[hidden]'),copia=d.querySelector('button');
+  if(cartella){apre.href='claude://code/new?folder='+encodeURIComponent(cartella)+'&q='+encodeURIComponent(r);apre.hidden=false}
+  copia.onclick=async()=>{let ok=true;
+    try{await navigator.clipboard.writeText(r)}catch{const t=document.createElement('textarea');t.value=r;document.body.append(t);t.select();ok=document.execCommand('copy');t.remove()}
+    copia.textContent=ok?'Copiata':'Copia non riuscita';setTimeout(()=>{copia.textContent='Copia la richiesta'},2500)};
 }`;
 
-module.exports = ({ az, an, censimento, criteri, data: giorno }) => {
+module.exports = ({ az, an, censimento, completo, criteri, data: giorno }) => {
   const schede = [
     ["annunci", `Annunci (${an.length})`, elenco(an, "annunci", criteri.annunci, "Nessun annuncio valutato: arriveranno con la prima scansione.")],
     ["aziende", `Aziende (${az.length})`, elenco(az, "aziende", criteri.aziende, "Nessuna azienda valutata: si parte dal censimento del territorio.")],
-    ["territorio", "Territorio", territorio(censimento)],
+    ["territorio", "Territorio", territorio(censimento, completo)],
     ["metodo", "Come si calcola", metodo(criteri)],
   ];
   const prima = an.length ? "annunci" : az.length ? "aziende" : "territorio";

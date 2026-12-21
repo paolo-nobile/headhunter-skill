@@ -5,13 +5,12 @@
 // Per un altro paese vedi references/territorio.md: basta produrre un CSV con le stesse colonne.
 const fs = require("fs");
 const path = require("path");
-const { argomenti, attendi, inParallelo, leggiCsv, leggiCsvTesto, normale, oggi, scarica, scriviCsv } = require("./lib/comune");
+const { COLONNE_CENSIMENTO, argomenti, attendi, inParallelo, leggiCensimento, leggiCsvTesto, normale, oggi, salvaSiti, scarica, scriviCsv } = require("./lib/comune");
 const { settore } = require("./lib/settori");
 
 const ENDPOINT = "https://ld.admin.ch/query";
 const CANTONI = { ZH: 1, BE: 2, LU: 3, UR: 4, SZ: 5, OW: 6, NW: 7, GL: 8, ZG: 9, FR: 10, SO: 11, BS: 12, BL: 13, SH: 14, AR: 15, AI: 16, SG: 17, GR: 18, AG: 19, TG: 20, TI: 21, VD: 22, VS: 23, NE: 24, GE: 25, JU: 26 };
 const FORME = { "0101": "Ditta individuale", "0103": "Società in nome collettivo", "0104": "Società in accomandita", "0105": "Accomandita per azioni", "0106": "SA", "0107": "Sagl", "0108": "Cooperativa", "0109": "Associazione", "0110": "Fondazione", "0111": "Succursale estera", "0113": "Forma speciale", "0114": "Fondo (SAcCol)", "0115": "Fondo (SICAV)", "0116": "Fondo (SICAF)", "0117": "Ente di diritto pubblico", "0118": "Procura", "0119": "Comunione", "0151": "Succursale svizzera" };
-const COLONNE = ["uid", "nome", "forma", "comune", "cap", "via", "settore", "tipo", "attivita", "sito", "stato_sito", "descrizione_sito", "carriere", "stato_carriere", "controllato_il", "note", "registro", "nel_registro_dal_censimento"];
 
 async function sparql(query, tentativi = 3) {
   for (let t = 1; ; t++) {
@@ -85,12 +84,12 @@ FILTER(CONTAINS(STR(?id), "/UID/")) OPTIONAL { ?c schema:description ?scopo } OP
   });
   console.log("");
 
-  // Aggiornamento: il lavoro già fatto (siti, carriere, note) non si perde
-  let nuove = trovate.size, uscite = 0;
-  if (fs.existsSync(file)) {
+  // Aggiornamento: il lavoro già fatto (siti, carriere, note) non si perde, nemmeno se è rimasto solo siti.csv
+  let nuove = 0, uscite = 0;
+  const prima = leggiCensimento(path.dirname(file));
+  if (prima.righe.length) {
     const inScelta = new Set(scelti.map((c) => c.n));
-    nuove = 0;
-    const vecchie = new Map(leggiCsv(file).map((r) => [r.uid || r.nome, r]));
+    const vecchie = new Map(prima.righe.map((r) => [r.uid || r.nome, r]));
     for (const [uid, r] of trovate) {
       const v = vecchie.get(uid);
       if (!v) { nuove++; continue; }
@@ -102,10 +101,11 @@ FILTER(CONTAINS(STR(?id), "/UID/")) OPTIONAL { ?c schema:description ?scopo } OP
     }
   }
   const righe = [...trovate.values()].sort((x, y) => x.comune.localeCompare(y.comune) || x.nome.localeCompare(y.nome));
-  scriviCsv(file, righe, COLONNE);
+  scriviCsv(file, righe, COLONNE_CENSIMENTO);
+  salvaSiti(path.dirname(file), righe);
 
   const conta = (campo, filtro = () => true) => Object.entries(righe.filter(filtro).reduce((o, r) => ((o[r[campo]] = (o[r[campo]] || 0) + 1), o), {})).sort((x, y) => y[1] - x[1]);
-  console.log(`Scritte ${righe.length} aziende in ${file} (${nuove} nuove, ${uscite} uscite dal registro).`);
+  console.log(`Scritte ${righe.length} aziende in ${file} (${prima.completo ? `${nuove} nuove, ` : ""}${uscite} uscite dal registro).`);
   if (trovate.size < attese) console.warn(`Attenzione: ne mancano ${attese - trovate.size} rispetto al conteggio del registro.`);
   console.log("\nPer tipo:"); for (const [k, v] of conta("tipo")) console.log(`  ${String(v).padStart(6)}  ${k}`);
   console.log("\nOperative per settore:"); for (const [k, v] of conta("settore", (r) => r.tipo === "operativa")) console.log(`  ${String(v).padStart(6)}  ${k}`);

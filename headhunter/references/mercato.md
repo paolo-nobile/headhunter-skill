@@ -26,7 +26,7 @@ Dai vincoli della fase 1:
 
 ## 2. L'universo delle aziende: dove trovarle
 
-**Se la regione ha un registro delle imprese aperto, parti da lì:** il censimento completo, con attività, sito e pagina "lavora con noi" di ogni azienda, è descritto in `territorio.md` (in Svizzera è pronto all'uso). Così nessuna azienda iscritta viene dimenticata.
+**Se la regione ha un registro delle imprese aperto, parti da lì:** il censimento completo, con attività, sito e pagina "lavora con noi" di ogni azienda, è descritto in `territorio.md` (per il Ticino è già fatto, per il resto della Svizzera si crea con un comando). Così nessuna azienda iscritta viene dimenticata.
 
 Il registro però non dice chi ha bisogno del profilo. Per scegliere quali aziende valutare, e per aggiungere quelle che il registro non contiene, usa queste fonti, in ordine di utilità:
 
@@ -106,4 +106,4 @@ Classifica e dettaglio dei voti: Cruscotto.html e Classifica.md. Qui solo una le
 ## 5. Mercato nascosto: aziende per candidatura spontanea e contatti
 ```
 
-Se non è possibile eseguire gli script (niente Node.js), usa gli stessi criteri e pesi di `punteggi.md`, scrivi i voti in una tabella con il loro perché, e di' chiaramente che il totale è stato calcolato a mano.
+Senza Node.js usa `scripts/headhunter.py`, che fa gli stessi conti in Python (comandi `preseleziona` e `punteggi`). Se non si può eseguire niente, usa gli stessi criteri e pesi di `punteggi.md`, scrivi i voti in una tabella con il loro perché, e di' chiaramente che il totale è stato calcolato a mano.

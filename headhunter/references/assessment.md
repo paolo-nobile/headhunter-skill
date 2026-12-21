@@ -57,6 +57,10 @@ Questi decidono cosa è accettabile. Chiedili presto, con delicatezza ma senza g
 - **Salute ed energia:** solo se la persona vuole parlarne. Se emerge una neurodivergenza o un limite, traducilo in condizioni di lavoro e strategie (vedi `profilo.md`), non in etichette.
 - **Budget per la formazione** (piano sociale, fondi pubblici, datore di lavoro): quanto, entro quando, a quali condizioni. Va usato prima che scada.
 
+### Intake rapido, quando il tempo è poco
+
+Bastano sei cose per iniziare a lavorare: **mestiere** che la persona fa o vuole fare, **zona** e minuti di viaggio, **soldi** (minimo lordo, su 12 o 13 mensilità), **tempo** (percentuale, turni, da quando), **lingue**, **cosa non vuole**. Il resto si prende dal CV. Scrivile in `CONTESTO.md` e segna "da confermare" ciò che hai dedotto tu. Se la persona non può rispondere subito, vai avanti con le deduzioni, dillo in una riga e lascia al massimo 5 domande per la volta dopo.
+
 ## 4. Passo 2 – Storico della ricerca e diagnosi dell'imbuto
 
 Chiedi i numeri degli ultimi 12-24 mesi: candidature inviate, risposte, primi colloqui, colloqui finali, offerte. Poi chiedi da dove sono arrivati i colloqui migliori (annuncio, segnalazione, contatto personale, agenzia).

@@ -1,8 +1,9 @@
 {
-  "_leggimi": "Filtri della ricerca. Per giro_carriere.js: parole_ruolo e parole_escluse sono pezzi di titolo come compaiono negli annunci, in tutte le lingue della regione; luoghi sono regione e città (i comuni del censimento si aggiungono da soli). Per preseleziona.js: settori_preferiti (nomi della colonna settore del censimento), parole_attivita (pezzi di parola nello scopo dichiarato), aziende_segnalate (quelle che la persona ha già in mente).",
+  "_leggimi": "Il ponte tra l'assessment e il territorio: si compila con ciò che è emerso nelle fasi 1-4 (territorio.md, sezione 3). Per giro_carriere.js: parole_ruolo e parole_escluse sono pezzi di titolo come compaiono negli annunci, in tutte le lingue della regione; luoghi sono regione e città (i comuni del censimento si aggiungono da soli). Per preseleziona.js: i comuni in luoghi (con solo_luoghi a true restano solo quelli), settori_preferiti (nomi della colonna settore del censimento), parole_attivita (pezzi di parola nello scopo dichiarato), aziende_segnalate (quelle che la persona ha già in mente).",
   "parole_ruolo": [],
   "parole_escluse": [],
   "luoghi": [],
+  "solo_luoghi": false,
   "settori_preferiti": [],
   "settori_esclusi": [],
   "parole_attivita": [],

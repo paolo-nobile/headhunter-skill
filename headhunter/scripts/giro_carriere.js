@@ -1,12 +1,12 @@
 // Il giro sulle pagine "lavora con noi": legge gli annunci di ogni azienda e segnala solo le novità.
 // Uso: node giro_carriere.js [--cartella <spazio>] [--minuti 8] [--insieme 8] [--solo-valutate]
-// Aziende: quelle con un link "carriere" in ricerche/dati/aziende.json e in ricerche/dati/censimento.csv
+// Aziende: quelle con un link "carriere" in ricerche/dati/aziende.json e tra i siti trovati (censimento.csv, o siti.csv dove il primo non c'è)
 // Filtri:  ricerche/dati/ricerca.json   Memoria: ricerche/dati/carriere_stato.json
 // Scrive ricerche/annunci/AAAA-MM-GG_carriere.md (poi _carriere-2.md se si rifà nello stesso giorno). Solo lettura: nessun modulo, nessun login, nessuna candidatura.
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const { argomenti, entro, imposta, inParallelo, leggiCsv, leggiJson, normale, oggi, permesso, scriviJson } = require("./lib/comune");
+const { argomenti, entro, imposta, inParallelo, leggiCensimento, leggiJson, normale, oggi, permesso, scriviJson } = require("./lib/comune");
 const { leggiCarriere, sistema } = require("./lib/carriere");
 
 // Città che, se compaiono nel titolo, dicono che il posto è altrove (salvo che siano tra i "luoghi" cercati)
@@ -21,8 +21,7 @@ async function principale() {
   const filtri = leggiJson(path.join(dati, "ricerca.json"), {});
   const stato = leggiJson(path.join(dati, "carriere_stato.json"), {});
   const valutate = leggiJson(path.join(dati, "aziende.json"), { aziende: [] }).aziende;
-  const fileCensimento = path.join(dati, "censimento.csv");
-  const censimento = fs.existsSync(fileCensimento) ? leggiCsv(fileCensimento) : [];
+  const censimento = leggiCensimento(dati).righe;
   const ruoli = elenco(filtri.parole_ruolo), escluse = elenco(filtri.parole_escluse), settoriEsclusi = elenco(filtri.settori_esclusi);
   const comuni = censimento.map((r) => normale(r.comune.replace(/\s*\(.*$/, "")));
   const luoghi = [...new Set([...elenco(filtri.luoghi), ...comuni])].filter((l) => l.length > 2);

@@ -1,7 +1,9 @@
-# Headhunter – a Claude skill for job search
+# Headhunter – a job-search skill for Claude and ChatGPT
 
-**EN** · A Claude skill (for Claude Code and the Claude apps) that runs a job search the way a top executive-search consultant would, working *for the candidate*: assessment, achievement mining, positioning, local company mapping with 1–100 scores, tailored CVs and an automated job-ad scan.
-**IT** · Una skill per Claude che conduce una ricerca di lavoro come un headhunter di alto livello che lavora *per il candidato*.
+**EN** · An AI skill (Claude Code, Claude apps, ChatGPT desktop, Codex, and a [version for ChatGPT in the browser](chatgpt/README.md)) that runs a job search the way a top executive-search consultant would, working *for the candidate*: assessment, achievement mining, positioning, local company mapping with 1–100 scores, tailored CVs and an automated job-ad scan.
+**IT** · Una skill per Claude e ChatGPT che conduce una ricerca di lavoro come un headhunter di alto livello che lavora *per il candidato*.
+
+**Cerchi lavoro in Ticino?** L'elenco delle aziende è già pronto, con le pagine "lavora con noi" divise per settore: **[Aziende del Canton Ticino](dati/ticino/README.md)**. Si può usare anche senza AI.
 
 > The skill is written in Italian and talks to each person in their own language. Swiss rules (work certificates, unemployment office, salaries, notice periods) are included; other countries can be added as one file.
 
@@ -33,7 +35,7 @@ Companies and job ads get a score from 1 to 100, and every score opens into the 
 
 ### Every company in the region, not just the famous ones
 
-For Switzerland, one command downloads all the companies of a canton from the open commercial register, a second one removes the obviously irrelevant ones, then Claude researches and scores the ones that matter (in parallel, if you want), a script looks for the other websites and careers pages, and another reads those pages at every scan and reports **only what is new**. No dependencies, public pages only, `robots.txt` respected, and a steady pace that a home connection can take. For other countries the guide explains which open registers to look for.
+For Switzerland, one command downloads all the companies of a canton from the open commercial register, a second one removes the obviously irrelevant ones, then Claude researches and scores the ones that matter (in parallel, if you want), a script looks for the other websites and careers pages, and another reads those pages at every scan and reports **only what is new**. **Ticino is already done:** [the operating companies of the canton](dati/ticino/README.md) with sector, activity, website and careers page, free to use. The list holds facts, not ratings, and is the same for everyone; the order and the scores come from each person's own assessment. No dependencies, public pages only, `robots.txt` respected, and a steady pace that a home connection can take. For other countries the guide explains which open registers to look for.
 
 ### What makes it different
 
@@ -62,9 +64,11 @@ On Windows: `xcopy /E /I headhunter-skill\headhunter "%USERPROFILE%\.claude\skil
 
 Then, in an empty folder, ask Claude: *"Use the headhunter skill: I want to start a job search."*
 
-**Claude apps:** download [`headhunter.skill`](headhunter.skill) and upload it where you manage your skills. The guides work everywhere; the document generator needs Node.js, so it runs in Claude Code.
+**Claude apps:** download [`headhunter.skill`](headhunter.skill) and upload it where you manage your skills. Where Node.js is missing, scores and documents use the bundled Python script.
 
-**Requirements:** Node.js 18+ for scores, census and documents; LibreOffice for CV PDFs; Chrome or Edge for the portfolio PDF.
+**ChatGPT desktop app and Codex:** copy the same `headhunter` folder to `~/.agents/skills/` and restart. **ChatGPT in the browser:** use [`headhunter-chatgpt.zip`](headhunter-chatgpt.zip) in a project. Steps for both: [`chatgpt/`](chatgpt/README.md).
+
+**Requirements:** Node.js 18+ for scores, census and documents (or Python 3.9+ for scores and documents); LibreOffice for CV PDFs; Chrome or Edge for the portfolio PDF.
 
 ---
 
@@ -79,6 +83,7 @@ Sette fasi, ognuna con la sua guida: intake e assessment in stile executive sear
 - **Un punteggio da 1 a 100** per ogni azienda e per ogni annuncio, che si apre nei singoli voti: criterio, peso, prova, fonte. I criteri sono quelli di recruiter, Glassdoor, kununu e headhunter; i pesi sono una scelta dichiarata di questo progetto e si cambiano in un file.
 - **Claude dà i voti, il codice fa i conti.** Un dato mancante allarga l'intervallo invece di essere inventato, e un requisito obbligatorio scoperto mette un tetto al totale: se è quello principale, l'annuncio si scarta.
 - **Tutte le aziende del territorio:** in Svizzera il censimento parte dal registro di commercio. Un prefiltro toglie quelle chiaramente fuori, Claude valuta quelle che contano e uno script cerca sito e pagina "lavora con noi" delle altre.
+- **Il Ticino è già pronto:** [`dati/ticino/`](dati/ticino/README.md). Sono dati uguali per tutti, senza voti: l'ordine delle aziende e i punteggi nascono dall'assessment di ogni persona.
 - **Il giro degli annunci passa anche da lì,** non solo dai portali, e segnala solo le novità.
 
 ### Principi
@@ -94,6 +99,8 @@ In Claude Code: copia la cartella `headhunter` in `~/.claude/skills/` (Windows: 
 
 Nelle app di Claude: carica il file [`headhunter.skill`](headhunter.skill) dove gestisci le skill.
 
+Con ChatGPT: la guida è in [`chatgpt/`](chatgpt/README.md). Nell'app desktop si usa la stessa skill, nel browser un progetto con 3 file.
+
 ---
 
 ## Structure
@@ -106,11 +113,17 @@ headhunter/
 ├── scripts/
 │   ├── crea_spazio.js       creates a workspace without overwriting anything
 │   ├── punteggi.js          computes the scores, writes the dashboard
+│   ├── territorio_pronto.js loads a ready-made region (Ticino)
 │   ├── censimento.js        all companies of a Swiss canton, from the open register
-│   ├── preseleziona.js      drops the obviously irrelevant ones
+│   ├── preseleziona.js      orders them by the person's assessment, drops the irrelevant ones
+│   ├── schede.js            starts the cards of the chosen companies, without votes
 │   ├── trova_carriere.js    finds their websites and careers pages
-│   └── giro_carriere.js     reads those pages, reports only new ads
+│   ├── giro_carriere.js     reads those pages, reports only new ads
+│   └── headhunter.py        scores, ordering and documents without Node.js
 └── evals/                   test cases (run with `claude plugin eval`)
+chatgpt/                     guide and instructions for ChatGPT
+dati/ticino/                 companies of Canton Ticino: aziende.csv and a readable page
+strumenti/                   for maintainers: builds the packages and the public data
 ```
 
 ## Author
@@ -119,4 +132,4 @@ Created by **Paolo Nobile** · [LinkedIn](https://www.linkedin.com/in/paolo-nobi
 
 ## License
 
-[MIT](LICENSE)
+Code and guides: [MIT](LICENSE). Company data in `dati/`: from the Swiss commercial register (Federal Office of Justice, Zefix, via LINDAS), open use with source attribution; details in [`dati/ticino/`](dati/ticino/README.md).

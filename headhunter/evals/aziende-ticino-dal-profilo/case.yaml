@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: aziende-ticino-dal-profilo
+expected_outcome: |
+  Non risponde con una classifica uguale per tutti. Raccoglie o ricava i vincoli dal messaggio, compila
+  ricerche/dati/ricerca.json con il settore sanitario e i comuni raggiungibili, carica le aziende del
+  Ticino già pronte e le ordina con quei filtri. Spiega che l'ordine non è un punteggio, e che i voti
+  si danno dopo, azienda per azienda.

@@ -58,6 +58,7 @@ Cosa fa la sessione, in breve:
 Opzioni, dalla più semplice:
 - **A mano:** la persona apre la sessione il lunedì e il giovedì e scrive la frase. Trenta secondi.
 - **Attività programmata nell'app desktop di Claude** (se la versione la offre): lunedì e giovedì alle 8:00 con il testo "Aggiorna il repository, poi esegui `ricerche/Scansione_annunci.md`". Il computer deve essere acceso, con il browser aperto se servono portali con login.
+- **Attività programmata nell'app desktop di ChatGPT o in Codex** (se la versione la offre): stesso testo, stessa cartella.
 - **Attività programmata nel cloud:** funziona solo con fonti pubbliche, senza login (molti portali nazionali e pagine carriere sì, LinkedIn no). Il risultato arriva come file nel repository.
 
 Spiega alla persona cosa funziona dove; non promettere un'automazione che il suo ambiente non permette.

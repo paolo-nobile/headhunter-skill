@@ -134,3 +134,5 @@ Scrivi i testi completi, in prima persona, da imparare:
 ```
 
 Riporta in `CONTESTO.md` (sezione Obiettivi e posizionamento) il posizionamento, le direzioni, le soglie e la diagnosi.
+
+**Poi compila `ricerche/dati/ricerca.json`**, il ponte verso la mappa delle aziende: settori, parole, zona, ruoli ed esclusioni appena decisi (`territorio.md`, sezione 3). È il passaggio che rende l'elenco delle aziende diverso da persona a persona.

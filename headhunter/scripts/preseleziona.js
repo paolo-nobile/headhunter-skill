@@ -1,13 +1,14 @@
 // Dal censimento completo toglie ciò che è chiaramente fuori, usando solo quello che il registro dice già.
 // Uso: node preseleziona.js [--cartella <spazio>] [--quante 1200]
-// Filtri: ricerche/dati/ricerca.json -> settori_preferiti, settori_esclusi, parole_attivita, aziende_segnalate
+// Filtri: ricerche/dati/ricerca.json -> settori_preferiti, settori_esclusi, parole_attivita, luoghi, solo_luoghi, aziende_segnalate.
+//         Vengono dall'assessment della persona (territorio.md, sezione 3): senza, l'ordine guarda solo la dimensione ed è uguale per tutti.
 // Scrive  ricerche/dati/preselezione.csv, dalla più promettente, con i motivi. Non tocca censimento.csv.
 //
 // Il registro non dice quante persone lavorano in un'azienda, ma lascia indizi:
 //   - un fondo di previdenza intitolato al personale della ditta: ha, o ha avuto, molti dipendenti
 //   - più sedi iscritte con lo stesso nome
 //   - decine di società allo stesso indirizzo: di solito è una fiduciaria che le domicilia, non un posto di lavoro
-//   - il mestiere: uno studio medico o un salone raramente cercano il profilo di chi usa questo filtro
+//   - il mestiere: studi medici, saloni e bar escono, salvo che la persona cerchi proprio lì (il loro settore o una loro parola è nei filtri)
 // ATTENZIONE: i punti danno solo un ordine di lettura e NON sono il punteggio dell'azienda (quello è in punteggi.md).
 // Provato sul Ticino: diverse sedi di gruppi con centinaia di dipendenti finiscono a metà lista, perché il registro non lascia indizi.
 // Quindi l'elenco va letto tutto, per settore: chi legge riconosce i nomi che il filtro non può riconoscere (territorio.md, sezione 4).
@@ -27,9 +28,14 @@ const a = argomenti();
 const dati = path.join(path.resolve(a.cartella || "."), "ricerche", "dati");
 const filtri = leggiJson(path.join(dati, "ricerca.json"), {});
 const elenco = (x) => (x || []).map(normale).filter(Boolean);
-const preferiti = elenco(filtri.settori_preferiti), esclusi = elenco(filtri.settori_esclusi), parole = elenco(filtri.parole_attivita);
-const segnalate = elenco(filtri.aziende_segnalate).map(nocciolo);
-const righe = leggiCsv(path.join(dati, "censimento.csv"));
+const preferiti = elenco(filtri.settori_preferiti), esclusi = elenco(filtri.settori_esclusi), parole = elenco(filtri.parole_attivita), luoghi = elenco(filtri.luoghi);
+// Un nome con la virgola ("Fondazione patrizia, Casa anziani, Losone") si cerca intero, gli altri anche senza forma giuridica
+const segnalate = (filtri.aziende_segnalate || []).filter((x) => normale(x)).map((x) => ({ detto: x, intero: normale(x), corto: x.includes(",") ? "" : nocciolo(x) }));
+const eSegnalata = (r) => { const n = nocciolo(r.nome), tutto = normale(r.nome); return segnalate.some((s) => tutto === s.intero || (s.corto && (n === s.corto || n.startsWith(s.corto + " ")))); };
+const guidato = preferiti.length + parole.length + segnalate.length > 0;
+const file = path.join(dati, "censimento.csv");
+if (!require("fs").existsSync(file)) { console.error("Manca ricerche/dati/censimento.csv: crealo con censimento.js, o con territorio_pronto.js se la regione è già pronta."); process.exit(1); }
+const righe = leggiCsv(file);
 
 const conPersonale = new Set();
 for (const r of righe) {
@@ -41,31 +47,44 @@ const attive = righe.filter((r) => !["in liquidazione", "uscita dal registro"].i
 const sedi = conta((r) => (["in liquidazione", "uscita dal registro"].includes(r.tipo) ? null : nocciolo(r.nome)));
 const indirizzo = (r) => (r.via ? normale(r.via.replace(/^c\/o[^,]*,/i, "")) + "|" + r.comune : null);
 const vicini = conta(indirizzo);
+// Un territorio già pronto non ha tutto il registro: quanto serve è stato contato prima e sta nella colonna "indizi"
+const dagliIndizi = (r, re) => +(re.exec(r.indizi || "") || [0, 0])[1];
 
 const viste = new Set(), scelte = [];
-let scartate = 0;
-attive.sort((x, y) => y.attivita.length - x.attivita.length); // tra sedi con lo stesso nome vince la scheda più completa
+let scartate = 0, lontane = 0;
+const inZona = (r) => luoghi.includes(normale(r.comune));
+attive.sort((x, y) => inZona(y) - inZona(x) || y.attivita.length - x.attivita.length); // tra sedi con lo stesso nome vince quella in zona, poi la scheda più completa
 for (const r of attive) {
   const n = nocciolo(r.nome), nome = normale(r.nome), testo = normale(r.attivita), motivi = [];
-  const segnalata = segnalate.some((s) => s && (n === s || n.startsWith(s + " ")));
-  if (r.settore === "Previdenza e fondi" || esclusi.includes(normale(r.settore))) continue;
-  if (r.tipo !== "operativa" && !segnalata && !conPersonale.has(n)) continue;
+  const segnalata = eSegnalata(r);
+  if (r.settore === "Previdenza e fondi" || (!segnalata && esclusi.includes(normale(r.settore)))) continue;
+  const personale = conPersonale.has(n) || /fondo di previdenza/.test(r.indizi || "");
+  if (r.tipo !== "operativa" && !segnalata && !personale) continue;
+  if (filtri.solo_luoghi && !segnalata && !inZona(r)) { lontane++; continue; }
   if (viste.has(n)) continue; // le sedi con lo stesso nome contano una volta
-  let punti = 0;
+  const nSedi = Math.max(sedi.get(n) || 0, dagliIndizi(r, /(\d+) sedi iscritte/));
+  let punti = 0, dimensione = 0;
   const piu = (p, motivo) => { punti += p; motivi.push(motivo); };
+  const grande = (p, motivo) => { dimensione += p; if (motivo) motivi.push(motivo); };
+  // Prima ciò che dice l'assessment. Gli indizi di dimensione valgono metà per chi non c'entra: una banca con molti
+  // dipendenti non deve stare davanti alla casa anziani che cerca proprio un cuoco.
+  const inSettore = preferiti.includes(normale(r.settore)), trovate = parole.filter((p) => ` ${nome} ${testo}`.includes(` ${p}`));
   if (segnalata) piu(60, "segnalata");
-  if (conPersonale.has(n)) piu(35, "fondo di previdenza del personale");
-  if (FORME[r.forma]) punti += FORME[r.forma];
-  if (sedi.get(n) >= 3) piu(15, `${sedi.get(n)} sedi iscritte`); else if (sedi.get(n) === 2) piu(8, "2 sedi iscritte");
-  if (preferiti.includes(normale(r.settore))) piu(20, "settore in linea");
-  if (GRUPPO.test(nome)) piu(8, "nome da gruppo");
-  if (/\b(?:gruppo|group|consociate|affiliate|filiali|succursali|multinazional\w*)\b/.test(testo)) piu(5, "parla di gruppo o filiali");
-  const trovate = parole.filter((p) => ` ${testo}`.includes(` ${p}`));
-  if (trovate.length) piu(Math.min(15, trovate.length * 5), "attività: " + trovate.slice(0, 3).join(", "));
-  const indizi = motivi.length, sola = !segnalata && !conPersonale.has(n) && !(sedi.get(n) >= 2);
-  // Le due sole esclusioni: i mestieri a piccola scala e le Sagl senza nemmeno un indizio
+  if (inSettore) piu(45, "settore in linea");
+  if (trovate.length) piu(Math.min(50, 20 + trovate.length * 10), "attività: " + trovate.slice(0, 3).join(", "));
+  const affine = segnalata || inSettore || trovate.length > 0;
+  if (affine && inZona(r)) piu(10, "nella zona");
+  if (affine && r.carriere) piu(10, "ha una pagina lavora con noi");
+  if (personale) grande(35, "fondo di previdenza del personale");
+  if (FORME[r.forma]) grande(FORME[r.forma]);
+  if (nSedi >= 3) grande(15, `${nSedi} sedi iscritte`); else if (nSedi === 2) grande(8, "2 sedi iscritte");
+  if (GRUPPO.test(nome)) grande(8, "nome da gruppo");
+  if (/\b(?:gruppo|group|consociate|affiliate|filiali|succursali|multinazional\w*)\b/.test(testo)) grande(5, "parla di gruppo o filiali");
+  punti += affine || !guidato ? dimensione : Math.floor(dimensione / 2);
+  const indizi = motivi.length, sola = !affine && !personale && nSedi < 2;
+  // Le due sole esclusioni: i mestieri a piccola scala fuori dalla ricerca e le Sagl senza nemmeno un indizio
   if (sola && (PICCOLE.test(nome) || (!FORME[r.forma] && !indizi))) { viste.add(n); scartate++; continue; }
-  const accanto = vicini.get(indirizzo(r)) || 0;
+  const accanto = Math.max(vicini.get(indirizzo(r)) || 0, dagliIndizi(r, /(\d+) società allo stesso indirizzo/));
   if (accanto >= 40) piu(-25, `${accanto} società allo stesso indirizzo`); else if (accanto >= 15) piu(-15, `${accanto} società allo stesso indirizzo`);
   viste.add(n);
   scelte.push({ punti, nome: r.nome, comune: r.comune, forma: r.forma, settore: r.settore, motivi: motivi.join("; "), attivita: r.attivita, sito: r.sito, carriere: r.carriere, uid: r.uid });
@@ -73,8 +92,14 @@ for (const r of attive) {
 scelte.sort((x, y) => y.punti - x.punti || x.nome.localeCompare(y.nome));
 const fuori = scelte.slice(0, +a.quante || Infinity);
 scriviCsv(path.join(dati, "preselezione.csv"), fuori, ["punti", "nome", "comune", "forma", "settore", "motivi", "attivita", "sito", "carriere", "uid"]);
-console.log(`Iscritte ${righe.length}. Tolte perché di solito a piccola scala: ${scartate}. Da leggere: ${fuori.length}.`);
+console.log(`Iscritte ${righe.length}. Tolte perché di solito a piccola scala: ${scartate}. ${filtri.solo_luoghi ? `Fuori dai comuni scelti: ${lontane}. ` : ""}Da leggere: ${fuori.length}.`);
 for (const [s, n] of [...fuori.reduce((m, r) => m.set(r.settore, (m.get(r.settore) || 0) + 1), new Map())].sort((x, y) => y[1] - x[1])) console.log(`  ${String(n).padStart(5)}  ${s}`);
-const mancanti = segnalate.filter((s) => s && !scelte.some((r) => { const n = nocciolo(r.nome); return n === s || n.startsWith(s + " "); }));
-if (mancanti.length) console.log(`Segnalate ma non nel registro della zona (ente pubblico, altro nome o altra sede): ${mancanti.join(", ")}`);
-if (!preferiti.length) console.log("Suggerimento: compila settori_preferiti e parole_attivita in ricerca.json, altrimenti il filtro vede solo la dimensione.");
+// Un nome scritto male non deve sparire in silenzio
+const nomiSettori = [...new Set(righe.map((r) => r.settore))].filter(Boolean).sort(), comuni = new Set(righe.map((r) => normale(r.comune)));
+const mancanti = segnalate.filter((s) => !scelte.some((r) => { const n = nocciolo(r.nome); return normale(r.nome) === s.intero || (s.corto && (n === s.corto || n.startsWith(s.corto + " "))); })).map((s) => s.detto);
+if (mancanti.length) console.log(`Segnalate ma non nell'elenco (ente pubblico, altro nome o altra sede). Aggiungile a mano in aziende.json: ${mancanti.join(", ")}`);
+const settoriIgnoti = [...(filtri.settori_preferiti || []), ...(filtri.settori_esclusi || [])].filter((s) => normale(s) && !nomiSettori.some((x) => normale(x) === normale(s)));
+if (settoriIgnoti.length) console.log(`ATTENZIONE, settori che non esistono: ${settoriIgnoti.join(", ")}. Quelli validi: ${nomiSettori.join(" | ")}`);
+const comuniIgnoti = (filtri.luoghi || []).filter((l) => normale(l) && !comuni.has(normale(l)));
+if (comuniIgnoti.length) console.log(`Non sono comuni dell'elenco (le frazioni stanno sotto il loro comune): ${comuniIgnoti.join(", ")}`);
+if (!preferiti.length && !parole.length) console.log("Suggerimento: compila settori_preferiti e parole_attivita in ricerca.json, con ciò che è emerso dall'assessment: senza, il filtro vede solo la dimensione.");

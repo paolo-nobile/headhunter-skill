@@ -1,6 +1,6 @@
 node_modules/
 ~$*
 .DS_Store
-# grandi e rigenerabili con censimento.js e preseleziona.js
+# grandi e rigenerabili con censimento.js e preseleziona.js; i siti trovati restano in Git con siti.csv
 ricerche/dati/censimento.csv
 ricerche/dati/preselezione.csv

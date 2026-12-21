@@ -1,15 +1,16 @@
 // Calcola i punteggi da 1 a 100 di aziende e annunci e crea le due viste.
 // Uso: node punteggi.js [--cartella <spazio di lavoro>]
-// Legge  ricerche/dati/{criteri,aziende,annunci}.json e censimento.csv (se c'è)
+// Legge  ricerche/dati/{criteri,aziende,annunci}.json e censimento.csv o siti.csv (se ci sono)
 // Scrive ricerche/Cruscotto.html (da aprire nel browser) e ricerche/Classifica.md (per le sessioni e per Git)
 const fs = require("fs");
 const path = require("path");
-const { argomenti, leggiCsv, leggiJson, normale, oggi } = require("./lib/comune");
+const { argomenti, leggiCensimento, leggiJson, normale, oggi, salvaSiti } = require("./lib/comune");
 const { controllaCriteri, valuta } = require("./lib/calcolo");
 const cruscotto = require("./lib/cruscotto");
 
 const a = argomenti();
-const base = path.join(path.resolve(a.cartella || "."), "ricerche");
+const spazio = path.resolve(a.cartella || ".");
+const base = path.join(spazio, "ricerche");
 const dati = path.join(base, "dati");
 
 let criteri, aziende, annunci;
@@ -19,8 +20,9 @@ try {
   if (!fs.existsSync(mio)) { fs.mkdirSync(dati, { recursive: true }); fs.copyFileSync(base0, mio); }
   criteri = leggiJson(mio);
   controllaCriteri(criteri);
-  aziende = leggiJson(path.join(dati, "aziende.json"), { aziende: [] }).aziende;
-  annunci = leggiJson(path.join(dati, "annunci.json"), { annunci: [] }).annunci;
+  const lista = (nome) => { const x = leggiJson(path.join(dati, nome + ".json"), []); return Array.isArray(x) ? x : x[nome] || []; };
+  aziende = lista("aziende");
+  annunci = lista("annunci");
 } catch (e) {
   console.error("Dati non leggibili: " + e.message);
   process.exit(1);
@@ -32,8 +34,21 @@ const mappa = new Map(az.flatMap((x) => [x.nome, ...(x.altri_nomi || [])].map((n
 const an = annunci.map((x) => valuta(x, criteri.annunci, { aziende: mappa })).sort(perPunteggio);
 az.sort(perPunteggio);
 
-const fileCensimento = path.join(dati, "censimento.csv");
-const censimento = fs.existsSync(fileCensimento) ? leggiCsv(fileCensimento) : [];
+const { righe: censimento, completo } = leggiCensimento(dati);
+if (completo) salvaSiti(dati, censimento);
+
+// CV e lettera già pronti: percorsi dallo spazio di lavoro, solo PDF o Word che esistono davvero
+for (const x of an) {
+  const pronti = {};
+  for (const k of ["cv", "lettera"]) {
+    const f = x.documenti && x.documenti[k];
+    if (!f) continue;
+    const p = path.resolve(spazio, String(f));
+    if (p.startsWith(spazio + path.sep) && /\.(pdf|docx)$/i.test(p) && fs.existsSync(p)) pronti[k] = path.relative(base, p).split(path.sep).map(encodeURIComponent).join("/");
+    else x.avvisi.push(`${x.titolo}, ${x.azienda}: "documenti.${k}" non è un PDF o un Word dentro lo spazio di lavoro (${f})`);
+  }
+  x.documenti = pronti;
+}
 
 // ---------- Classifica.md ----------
 const scala = (s) => (s.livelli ? ["Come leggerli: " + s.livelli.map((l, i) => `**${Math.max(1, l.da)}–${i ? s.livelli[i - 1].da - 1 : 100}** ${l.nome.toLowerCase()}`).join(" · ") + `. ${s.livelli_nota || ""}`, ""] : []);
@@ -57,6 +72,7 @@ function dettaglio(x, titolo) {
     x.tetti_applicati.length ? `Senza limiti sarebbe ${x.prima_dei_tetti}: ${x.tetti_applicati.map((t) => `${t.nome} (massimo ${t.massimo})`).join("; ")}.` : "",
     x.altri_limiti.length ? `Pesa comunque: ${x.altri_limiti.map((t) => t.nome).join("; ")}.` : "",
     ...x.da_sapere.map((t) => t + "."),
+    x.documenti && (x.documenti.cv || x.documenti.lettera) ? "Documenti pronti: " + [["CV", x.documenti.cv], ["lettera", x.documenti.lettera]].filter(([, f]) => f).map(([t, f]) => `[${t}](${f})`).join(", ") + "." : "",
     ...(x.requisiti.length ? ["", ...x.requisiti.map((r) => `- ${r.ignota ? "da chiarire" : r.copertura >= 1 ? "coperto" : r.copertura > 0 ? "in parte" : "**manca**"}: ${cella(r.testo)} (${r.tipo}${r.principale ? ", principale" : ""})${r.prova ? " – " + cella(r.prova) : ""}`)] : []),
     "", "| Criterio | Voto | Peso | Punti | Perché |", "|---|---|---|---|---|",
     ...x.gruppi.flatMap((g) => g.criteri.map((c) => `| ${c.nome} | ${voto(c)} | ${c.peso} | ${c.punti === null ? "–" : n1(c.punti)} | ${cella(c.prova)}${c.fonte ? " " + link("fonte", c.fonte) : ""} |`)),
@@ -78,7 +94,7 @@ const md = [
 
 fs.mkdirSync(base, { recursive: true });
 fs.writeFileSync(path.join(base, "Classifica.md"), md);
-fs.writeFileSync(path.join(base, "Cruscotto.html"), cruscotto({ az, an, censimento, criteri, data: oggi() }));
+fs.writeFileSync(path.join(base, "Cruscotto.html"), cruscotto({ az, an, censimento, completo, criteri, data: oggi() }));
 
 // ---------- riepilogo ----------
 for (const w of [...an, ...az].flatMap((x) => x.avvisi)) console.warn("Attenzione: " + w);

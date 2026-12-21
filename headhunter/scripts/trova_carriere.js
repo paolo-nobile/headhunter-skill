@@ -2,7 +2,8 @@
 // Uso: node trova_carriere.js [--cartella <spazio>] [--settori "A,B"] [--comuni "X,Y"] [--tipi "operativa,..."]
 //      [--limite 500] [--minuti 9] [--insieme 12] [--rifai] [--preselezione]
 // --preselezione controlla solo le aziende di preselezione.csv, in quell'ordine (consigliato: vedi preseleziona.js)
-// Si può interrompere e rilanciare: riparte da dove era arrivato.
+// Si può interrompere e rilanciare: riparte da dove era arrivato. Le aziende controllate finiscono anche in siti.csv,
+// il file piccolo da tenere in Git.
 //
 // Come trova il sito: prova gli indirizzi più probabili costruiti dal nome (nome.ch, nome.com, ...) e accetta
 // solo quelli la cui pagina nomina davvero l'azienda. Livelli in "stato_sito":
@@ -13,7 +14,7 @@
 //   non trovato nessun indirizzo convincente: NON vuol dire che il sito non esista
 const { Resolver } = require("dns").promises;
 const path = require("path");
-const { argomenti, collegamenti, decodifica, eRete, entro, imposta, inParallelo, leggiCsv, normale, oggi, permesso, risponde, scarica, scriviCsv, testoDaHtml } = require("./lib/comune");
+const { argomenti, collegamenti, decodifica, eRete, entro, imposta, inParallelo, leggiCensimento, leggiCsv, normale, oggi, permesso, risponde, salvaSiti, scarica, scriviCsv, testoDaHtml } = require("./lib/comune");
 const { INDIRIZZO, linkCarriere } = require("./lib/carriere");
 
 const FORMA = /\b(?:in liquidazione|in liquidation|en liquidation|succursale(?: di| ticino)?.*|zweigniederlassung.*|filiale.*|succursale.*|s\.?a\.?g\.?l\.?|s\.?a\.?r\.?l\.?|s[aà]rl|gmbh|gmbh & co|ag|s\.?a\.?|ltd|limited|llc|inc|s\.?r\.?l\.?|s\.?p\.?a\.?|kg|co|sa)\b\.?/gi;
@@ -137,7 +138,8 @@ async function esamina(az) {
 (async () => {
   const a = argomenti();
   const file = path.join(path.resolve(a.cartella || "."), "ricerche", "dati", "censimento.csv");
-  const righe = leggiCsv(file);
+  const { righe, completo } = leggiCensimento(path.dirname(file));
+  if (!completo) { console.error("Manca ricerche/dati/censimento.csv: crealo con censimento.js. I siti già trovati si riprendono da siti.csv."); process.exit(1); }
   const colonne = require("fs").readFileSync(file, "utf8").replace(/^\ufeff/, "").split(/\r?\n/)[0].split(";");
   const elenco = (x) => (x ? String(x).split(",").map((s) => normale(s)) : null);
   const settori = elenco(a.settori), comuni = elenco(a.comuni);
@@ -157,13 +159,14 @@ async function esamina(az) {
   console.log(`Da controllare: ${totale}. In questo giro: fino a ${coda.length}, al massimo ${a.minuti || 9} minuti.`);
   let fatte = 0, ultimo = Date.now();
   const insieme = imposta(a.insieme);
+  const salva = () => { scriviCsv(file, righe, colonne); salvaSiti(path.dirname(file), righe); };
   await inParallelo(coda, insieme * 2, async (az) => {
     if (Date.now() > fine) return;
     try { await entro(60000, esamina(az)); } catch { az.controllato_il = oggi(); az.stato_sito = "errore di lettura"; az.stato_carriere = "da cercare a mano"; }
     fatte++;
-    if (Date.now() - ultimo > 45000) { ultimo = Date.now(); scriviCsv(file, righe, colonne); console.log(`  ${fatte} controllate...`); }
+    if (Date.now() - ultimo > 45000) { ultimo = Date.now(); salva(); console.log(`  ${fatte} controllate...`); }
   });
-  scriviCsv(file, righe, colonne);
+  salva();
   const viste = coda.filter((r) => r.controllato_il);
   const n = (f) => viste.filter(f).length;
   console.log(`Controllate ${fatte}. Siti confermati ${n((r) => r.stato_sito === "confermato")}, probabili ${n((r) => r.stato_sito === "probabile")}, dubbi ${n((r) => r.stato_sito === "dubbio")}, non raggiunti ${n((r) => r.stato_sito === "non raggiunto")}, non trovati ${n((r) => r.stato_sito === "non trovato")}. Pagine carriere trovate: ${n((r) => r.carriere)}.`);

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Headhunter"
+  short_description: "Ricerca di lavoro: assessment, aziende della regione con punteggio, CV e lettere"
+  default_prompt: "Usa la skill headhunter: voglio iniziare una ricerca di lavoro."

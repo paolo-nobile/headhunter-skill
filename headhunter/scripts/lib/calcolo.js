@@ -29,6 +29,7 @@ function valuta(scheda, sezione, contesto = {}) {
   const avvisi = [], nome = scheda.nome || `${scheda.titolo} – ${scheda.azienda}`;
   const noti = new Set(sezione.gruppi.flatMap((g) => g.criteri.map((c) => c.id)));
   for (const id of Object.keys(scheda.voti || {})) if (!noti.has(id)) avvisi.push(`${nome}: criterio sconosciuto "${id}", ignorato`);
+  for (const [id, v] of Object.entries(scheda.voti || {})) if (noti.has(id) && v !== null && typeof v !== "object") avvisi.push(`${nome}: "${id}" deve avere voto e prova, conta come non disponibile`);
 
   const requisiti = (scheda.requisiti || []).map((r) => {
     let tipo = String(r.tipo || "").trim().toLowerCase(), ambito = String(r.ambito || "").trim().toLowerCase();
@@ -86,7 +87,8 @@ function valuta(scheda, sezione, contesto = {}) {
   const su100 = (x) => (peso ? (x / peso) * 100 : 0);
 
   const tetti = [];
-  for (const id of scheda.tetti || []) { if (sezione.tetti[id]) tetti.push(sezione.tetti[id]); else avvisi.push(`${nome}: tetto sconosciuto "${id}"`); }
+  const segnati = [].concat(scheda.tetti || []);
+  for (const id of segnati) { if (sezione.tetti[id]) tetti.push(sezione.tetti[id]); else avvisi.push(`${nome}: tetto sconosciuto "${id}"`); }
   if (sezione.tetti_automatici) {
     const obb = requisiti.filter((r) => r.tipo === "obbligatorio");
     const pesati = obb.filter((r) => !r.ambito);
@@ -98,15 +100,17 @@ function valuta(scheda, sezione, contesto = {}) {
   // Un tetto che potrebbe ancora scattare va detto, altrimenti l'intervallo rassicura per niente
   const daSapere = [];
   const stip = gruppi.flatMap((g) => g.criteri).find((c) => c.id === "stipendio");
-  if (stip?.nd && requisiti.length && sezione.tetti.sotto_minimo && !(scheda.tetti || []).includes("sotto_minimo")) daSapere.push(`Lo stipendio non è noto: se è sotto il minimo, il punteggio non supera ${sezione.tetti.sotto_minimo.massimo}`);
-  const chiarire = requisiti.filter((r) => r.ignota).map((r) => r.testo);
+  if (stip?.nd && requisiti.length && sezione.tetti.sotto_minimo && !segnati.includes("sotto_minimo")) daSapere.push(`Lo stipendio non è noto: se è sotto il minimo, il punteggio non supera ${sezione.tetti.sotto_minimo.massimo}`);
+  const chiarire = requisiti.filter((r) => r.ignota && r.ambito !== "generico").map((r) => r.testo);
   if (chiarire.length) daSapere.push(`Da chiarire con la persona: ${chiarire.join("; ")}`);
+  const affidabilita = Math.round((noto / (peso || 1)) * 100);
+  if (affidabilita < 40) daSapere.push("Dati certi sotto il 40%: il punteggio è provvisorio, servono altre prove prima di decidere");
   const massimo = Math.min(100, ...tetti.map((t) => t.massimo));
   const chiudi = (x) => Math.max(1, Math.min(massimo, Math.round(su100(x))));
   const punteggio = chiudi(somma), prima = Math.max(1, Math.round(su100(somma)));
   const fascia = sezione.fasce.find((f) => punteggio >= f.da);
   const livello = (sezione.livelli || []).find((l) => punteggio >= l.da);
-  return { ...scheda, requisiti, punteggio, prima_dei_tetti: prima, da: chiudi(basso), a: chiudi(alto), affidabilita: Math.round((noto / (peso || 1)) * 100), fascia: fascia.nome, livello: livello?.nome || "", cosa_fare: fascia.cosa_fare, gruppi, tetti_applicati: tetti.filter((t) => t.massimo < prima), altri_limiti: tetti.filter((t) => t.massimo >= prima), da_sapere: daSapere, avvisi };
+  return { ...scheda, requisiti, punteggio, prima_dei_tetti: prima, da: chiudi(basso), a: chiudi(alto), affidabilita, fascia: fascia.nome, livello: livello?.nome || "", cosa_fare: fascia.cosa_fare, gruppi, tetti_applicati: tetti.filter((t) => t.massimo < prima), altri_limiti: tetti.filter((t) => t.massimo >= prima), da_sapere: daSapere, avvisi };
 }
 
 module.exports = { controllaCriteri, daStelle, valuta };

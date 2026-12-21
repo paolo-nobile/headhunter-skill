@@ -67,7 +67,7 @@ Leggi la guida della fase quando ci arrivi, non prima: ognuna contiene metodo, d
 
 ```
 <cartella>/
-├── CLAUDE.md                  regole per ogni sessione: leggi CONTESTO.md, lingua, niente invenzioni
+├── AGENTS.md, CLAUDE.md       regole per ogni sessione: leggi CONTESTO.md, lingua, niente invenzioni
 ├── CONTESTO.md                l'unica fonte di verità
 ├── profilo/                   Assessment.md, Profilo.md, Domande.md
 ├── cv/                        generatore: variants/*.js -> out/*.docx e .pdf; letters/*.js; registro.js
@@ -94,10 +94,16 @@ Se la cartella è un repository git, fai un commit a ogni passo concluso, con un
 | Script (Node.js 18+, nessuna installazione) | Cosa fa |
 |---|---|
 | `scripts/punteggi.js` | calcola i punteggi e crea il cruscotto |
+| `scripts/territorio_pronto.js` | carica le aziende di una regione già censita, con siti e pagine carriere (oggi: `ticino`) |
 | `scripts/censimento.js` | tutte le aziende di un cantone svizzero, dal registro di commercio |
-| `scripts/preseleziona.js` | toglie dal censimento ciò che è chiaramente fuori e ordina il resto per la lettura |
+| `scripts/preseleziona.js` | mette le aziende nell'ordine che dice l'assessment e toglie ciò che è chiaramente fuori |
+| `scripts/schede.js` | prepara in `aziende.json` le schede delle aziende scelte, senza voti |
 | `scripts/trova_carriere.js` | per ogni azienda del censimento, sito e pagina "lavora con noi" |
 | `scripts/giro_carriere.js` | legge quelle pagine e segnala solo gli annunci nuovi |
+
+**Se Node.js non c'è** (per esempio ChatGPT nel browser), `scripts/headhunter.py` fa gli stessi conti e la stessa impaginazione in Python: `preseleziona`, `punteggi`, `cv`, `lettera`. Il giro automatico delle pagine carriere lì non c'è: usa la ricerca web dell'assistente.
+
+**Le aziende si scelgono con l'assessment, non con un elenco.** I dati di un territorio sono uguali per tutti; `ricerca.json`, compilato da ciò che è emerso nelle fasi 1-4, decide l'ordine, e i voti si danno da capo per ogni persona (`references/territorio.md`, sezione 3).
 
 Per un solo annuncio in una sessione senza spazio di lavoro, crea una cartella temporanea con `ricerche/dati/annunci.json` e lancia `punteggi.js` lì: i criteri predefiniti si caricano da soli.
 

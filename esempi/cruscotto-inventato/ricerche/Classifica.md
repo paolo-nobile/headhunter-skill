@@ -33,6 +33,7 @@ Come leggerli: **90–100** quasi utopica · **80–89** eccezionale · **70–7
 
 
 
+
 - in parte: Formazione in comunicazione (obbligatorio) – attestato federale in corso, esame a maggio 2027
 - coperto: 3 anni di esperienza nella comunicazione (obbligatorio, principale) – dal 2022 unica responsabile in fondazione
 - coperto: Gestione di sito e newsletter (obbligatorio) – sito rifatto, newsletter a circa 1'800 iscritti
@@ -56,6 +57,7 @@ Come leggerli: **90–100** quasi utopica · **80–89** eccezionale · **70–7
 | Qualità dell'azienda | 7,6 | 3 | 2,3 | punteggio dell'azienda: 76 |
 
 ### Assistante de direction et communication, Institut Modèle de Formation – 76/100
+
 
 
 
@@ -83,6 +85,7 @@ Come leggerli: **90–100** quasi utopica · **80–89** eccezionale · **70–7
 
 Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 
+
 - **manca**: Laurea in marketing (obbligatorio)
 - **manca**: 5 anni di marketing digitale (obbligatorio, principale)
 - in parte: Tedesco C1 (obbligatorio) – livello 'buono' da certificare
@@ -109,6 +112,7 @@ Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 
 
 
+
 | Criterio | Voto | Peso | Punti | Perché |
 |---|---|---|---|---|
 | La tua funzione esiste qui | 10 | 14 | 14 | tre persone nella comunicazione, pagina del team |
@@ -128,6 +132,7 @@ Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 | Canale di candidatura diretto | 10 | 3 | 3 | pagina carriere attiva |
 
 ### Institut Modèle de Formation – 64/100
+
 
 
 
@@ -153,6 +158,7 @@ Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 
 
 
+
 | Criterio | Voto | Peso | Punti | Perché |
 |---|---|---|---|---|
 | La tua funzione esiste qui | 3 (stima) | 14 | 4,2 | comunicazione a Zurigo |
@@ -173,6 +179,7 @@ Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 
 ### Atelier Fictif Sàrl – 39/100
 Senza limiti sarebbe 47: stipendi stabilmente sotto il minimo (massimo 39).
+
 
 
 | Criterio | Voto | Peso | Punti | Perché |

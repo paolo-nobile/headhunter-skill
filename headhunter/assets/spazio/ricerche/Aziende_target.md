@@ -4,7 +4,7 @@ Lista per la scansione degli annunci (`ricerche/Scansione_annunci.md`), costruit
 
 - **Classifica delle aziende, da 1 a 100, con tutti i voti:** `Cruscotto.html` (nel browser) o `Classifica.md`. I dati stanno in `dati/aziende.json`.
 - **Priorità 1** (70 o più): controllo settimanale. **Priorità 2** (55-69): ogni due settimane. **Da osservare** (40-54): solo giro automatico.
-- **Tutte le aziende della regione,** con attività, sito e pagina "lavora con noi": `dati/censimento.csv`.
+- **Tutte le aziende della regione,** con attività, sito e pagina "lavora con noi": `dati/censimento.csv` (solo su questo computer); quelle già controllate stanno in `dati/siti.csv`, che va in Git.
 - **(verificare):** presenza in regione o della funzione da confermare alla prima scansione.
 
 Quando una sessione trova la pagina carriere ufficiale di un'azienda, **scrive il link in `dati/aziende.json`** e nel censimento, con `stato_carriere` = `aggiunta a mano`.

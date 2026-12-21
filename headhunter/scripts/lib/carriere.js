@@ -5,7 +5,7 @@ const { collegamenti, decodifica, normale, scarica, testoDaHtml } = require("./c
 const TESTO = /lavora(?:re)? (?:con|per|da) noi|lavorare (?:in|a|alla|presso)\b|carrier[ae]\b|posizioni aperte|posti vacanti|posti di lavoro|offert[ae] di (?:lavoro|impiego)|opportunit[aà] (?:di lavoro|professionali|di carriera)|unisciti a noi|concorsi|karriere|offene stellen|stellen(?:angebote|markt|ausschreibungen)?\b|freie stellen|arbeiten (?:bei|f[uü]r)|carri[eè]res?\b|offres d.emploi|emplois?\b|recrutement|(?:nous )?rejoi(?:ndre|gnez)|postes (?:ouverts|vacants)|\bcareers?\b|\bjobs?\b|job opportunities|join (?:us|our team|the team)|work (?:with|for|at) us|vacanc(?:y|ies)|open positions|we.re hiring/i;
 const INDIRIZZO = /(?:^|[\/._-])(?:lavora-?con-?noi|carrier[ae]|posizioni-aperte|offerte-(?:di-)?lavoro|concorsi|karriere|stellen(?:angebote|markt)?|offene-stellen|carrieres?|emplois?|recrutement|nous-rejoindre|careers?|jobs?|join-us|work-with-us|vacanc(?:y|ies)|open-positions)(?:[\/._?#-]|$)|\/lavoro\/?$/i;
 // Link che sembrano offerte ma non lo sono
-const FALSO = /concorsi? (?:a premi|fotografic)|steve jobs|job ?dating|\bblog\b|\/news\/|\/notizie\/|privacy|datenschutz|instagram\.|facebook\.|youtube\.|twitter\.|tiktok\./i;
+const FALSO = /concorsi? (?:a premi|fotografic)|steve jobs|job ?dating|\bblog\b|\/news\/|\/notizie\/|privacy|datenschutz|instagram\.|facebook\.|youtube\.|twitter\.|tiktok\.|\.xml(?:$|\?)|guidance|coaching|counsell?ing|orientamento|webinar|\/meet-|cavallo|lavorare-in-svizzera|\.pdf(?:$|\?)|\/(?:contatti|kontakt|contact)\/?$|#$/i;
 
 // Sistemi di candidatura: se il link porta qui, la pagina carriere è sicura
 const SISTEMI = [
@@ -157,4 +157,4 @@ async function leggiCarriere(url) {
   return { come: link.length ? "pagina" : "nessuno", annunci: link, testo, daBrowser: !link.length && (testo.length < 600 || (!!s && s.nome === "altro")) };
 }
 
-module.exports = { leggiCarriere, linkCarriere, sistema, INDIRIZZO, TESTO };
+module.exports = { leggiCarriere, linkCarriere, sistema, FALSO, INDIRIZZO, TESTO };

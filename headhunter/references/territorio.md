@@ -6,8 +6,8 @@ Perché: molte aziende medie pubblicano solo sul proprio sito. Chi guarda soltan
 
 ## Indice
 1. Il percorso in cinque passi
-2. Il censimento dal registro delle imprese
-3. Il prefiltro
+2. Il censimento: già pronto o dal registro
+3. Il prefiltro: qui entra l'assessment
 4. Dalle migliaia alle decine: scegliere e valutare
 5. Siti e pagine carriere in automatico
 6. Il giro sulle pagine carriere
@@ -19,8 +19,9 @@ Perché: molte aziende medie pubblicano solo sul proprio sito. Chi guarda soltan
 ## 1. Il percorso in cinque passi
 
 ```
-censimento.js         ->  censimento.csv     tutte le aziende, cosa fanno, dove sono (secondi)
-preseleziona.js       ->  preselezione.csv   via ciò che è chiaramente fuori (secondi)
+territorio_pronto.js  ->  censimento.csv     le regioni già fatte, con siti e pagine carriere (secondi)
+  o censimento.js     ->  censimento.csv     tutte le aziende, cosa fanno, dove sono (secondi)
+preseleziona.js       ->  preselezione.csv   le stesse aziende, nell'ordine che dice l'assessment (secondi)
 lettura e ricerca     ->  aziende.json       chi conta davvero, con prove e punteggio (la parte lunga)
 trova_carriere.js     ->  censimento.csv     sito e pagina "lavora con noi" delle altre (in sottofondo)
 giro_carriere.js      ->  annunci/<data>_carriere.md   solo le novità, a ogni giro
@@ -28,9 +29,19 @@ giro_carriere.js      ->  annunci/<data>_carriere.md   solo le novità, a ogni g
 
 Gli script stanno in `<skill>/scripts/`, richiedono Node.js 18 o più recente e nessuna installazione. `--cartella` è lo spazio di lavoro della persona.
 
-## 2. Il censimento dal registro delle imprese
+## 2. Il censimento: già pronto o dal registro
 
-**Svizzera** (dati aperti del registro di commercio, circa 800'000 iscrizioni):
+**Ticino: è già fatto.** Nel repository della skill ci sono le aziende operative del cantone con settore, attività, sito e pagina "lavora con noi" dove sono stati trovati:
+
+```
+node territorio_pronto.js ticino --cartella <spazio>
+```
+
+Prende i dati da GitHub (o da `--file <percorso>`, se la rete non c'è) e riempie `censimento.csv` senza toccare ciò che la persona ha già corretto. **Sono fatti, non giudizi:** l'elenco è uguale per tutti e non contiene voti. Se la persona chiede "quali sono le aziende migliori del Ticino", la risposta è che dipende dal suo profilo: passa dalla sezione 3. Un settore con poche pagine trovate non è un settore che non assume: vuol dire che lì la ricerca automatica è arrivata meno.
+
+`censimento.js --cantone TI` resta utile una volta al mese, per le aziende nuove e quelle uscite: conserva i siti già trovati.
+
+**Tutta la Svizzera** (dati aperti del registro di commercio, circa 800'000 iscrizioni):
 
 ```
 node censimento.js --cantone TI --cartella <spazio>
@@ -43,25 +54,42 @@ Dura pochi secondi anche per un cantone intero e scrive `ricerche/dati/censiment
 - **`tipo`** separa le aziende operative da ciò che di solito non assume: ditte personali, veicoli (holding, immobiliari), chi ha solo un recapito presso terzi, associazioni, società in liquidazione. Alcune holding però sono la sede di un gruppo vero: controlla quelle con un nome noto.
 - **Rilanciarlo aggiorna** il file: segna le aziende nuove e quelle uscite dal registro, e conserva siti, pagine carriere e note. Una volta al mese basta. Le aziende appena iscritte meritano uno sguardo: chi apre una sede può avere bisogno di persone.
 
-## 3. Il prefiltro
+## 3. Il prefiltro: qui entra l'assessment
 
-Cercare sul web ogni iscritto sarebbe lento e inutile. Compila in `ricerche/dati/ricerca.json` i `settori_preferiti` (con i nomi usati nella colonna `settore`), `parole_attivita` (pezzi di parola da cercare nello scopo dichiarato, es. "marketing", "software") e `aziende_segnalate` (quelle che la persona ha già in mente), poi:
+Cercare sul web ogni iscritto sarebbe lento e inutile, e un ordine uguale per tutti non servirebbe a nessuno. `ricerche/dati/ricerca.json` è il ponte tra la persona e il territorio: **compilalo tu con ciò che è già in `CONTESTO.md` e in `profilo/`**, senza rifare le domande. Se l'assessment non c'è ancora, fai almeno l'intake rapido (fase 1, vincoli duri e direzione).
+
+| Campo | Da dove viene | Esempio per un'infermiera |
+|---|---|---|
+| `settori_preferiti` | direzione principale e seconda strada, esperienza di settore. Usa i nomi della colonna `settore`, scritti uguali | "Sanità e sociale" |
+| `parole_attivita` | posizionamento e competenze rare, come **inizi di parola** che un'azienda scriverebbe nel proprio scopo: "anzian" trova anziani e anziane | "cure", "anzian", "clinic" |
+| `luoghi` | area di pendolarismo: comuni e città, scritti come nella colonna `comune` (le frazioni stanno sotto il loro comune: Giubiasco è Bellinzona) | "Locarno", "Muralto", "Losone" |
+| `solo_luoghi` | `true` se la distanza è un vincolo duro: restano solo quei comuni. Altrimenti la zona dà solo qualche punto in più | `true` |
+| `settori_esclusi` | "da evitare" e vincoli etici o di salute | "Moda, lusso e gioielli" |
+| `aziende_segnalate` | rete della persona, aziende che ha già in mente | |
+| `parole_ruolo`, `parole_escluse` | ruoli target e ruoli da evitare: servono al giro degli annunci (sezione 6) | "infermier", "pflege" |
+
+**Se il mestiere esiste in molti settori** (cucina, contabilità, pulizie, marketing, informatica interna), i settori portano fuori strada: lascia vuoto `settori_preferiti` e usa `parole_attivita` per i posti dove quel mestiere si fa alle condizioni volute. Una cuoca che vuole orari diurni cerca "anzian", "ospedal", "clinic", non "ristorant". Evita le parole che stanno negli scopi di tutti, come "mense" per i ristoranti.
+
+**Poi guarda i primi 30.** Se più di un terzo non c'entra con la persona, i filtri sono sbagliati: cambiali e rilancia, sono pochi secondi. Lo script avvisa quando un settore, un comune o un'azienda segnalata non esiste nell'elenco.
+
+Mostra alla persona i filtri in due righe prima di usarli: se il ponte è sbagliato, lo è tutto il resto. Poi:
 
 ```
 node preseleziona.js --cartella <spazio>
 ```
 
-Toglie i mestieri a piccola scala (studi medici, saloni, bar, imprese di pittura) e le piccole società senza nessun indizio, e mette in ordine il resto. Usa segnali che il registro contiene senza dirlo: un **fondo di previdenza intitolato al personale** di una ditta indica molti dipendenti; **più sedi** iscritte con lo stesso nome anche; **decine di società allo stesso indirizzo** indicano di solito una fiduciaria.
+Mette davanti chi è in linea con il profilo, poi chi dà segni di essere un datore di lavoro vero (questi segni valgono metà per chi non c'entra con il profilo). Toglie i mestieri a piccola scala (studi medici, saloni, bar, imprese di pittura), **a meno che la persona cerchi proprio lì**, e le piccole società senza nessun indizio. Usa segnali che il registro contiene senza dirlo: un **fondo di previdenza intitolato al personale** di una ditta indica molti dipendenti; **più sedi** iscritte con lo stesso nome anche; **decine di società allo stesso indirizzo** indicano di solito una fiduciaria.
 
 **L'ordine non è un giudizio.** Il registro non dice quante persone lavorano in un'azienda: nella prova sul Ticino diverse sedi di gruppi con centinaia di dipendenti erano a metà lista. Per questo il passo successivo è leggere i nomi, tutti.
 
 ## 4. Dalle migliaia alle decine: scegliere e valutare
 
 1. **Leggi la preselezione per settore**, solo nome e comune. Chi legge riconosce marchi, gruppi e grandi datori di lavoro che nessun filtro può riconoscere. Attenzione ai settori assegnati in automatico: la sede europea di un marchio di moda è spesso registrata come "Commercio", un gruppo di ingegneria come "Costruzioni".
-2. **Completa con il web e con `mercato.md`, sezione 2:** i maggiori datori di lavoro, chi ha pubblicato ruoli simili, le notizie. Aggiungi **ciò che il registro non contiene**: amministrazione cantonale e comuni, molte scuole ed enti.
+2. **Completa con il web e con `mercato.md`, sezione 2:** i maggiori datori di lavoro, chi ha pubblicato ruoli simili, le notizie. Aggiungi **ciò che il registro non contiene**: amministrazione cantonale e comuni, molte scuole, case anziani comunali ed enti. Per questi ci sono gli elenchi ufficiali del cantone (case anziani, scuole, istituti sociali). Le aziende che mancano si aggiungono a mano in `aziende.json`.
 3. **Verifica che l'azienda sia ancora attiva in zona.**
-4. **Per ognuna cerca** sito, pagina che elenca i posti, voti dei dipendenti con il numero di recensioni, annunci adatti, notizie. Poi dai i voti secondo `punteggi.md`.
-5. **Chiedi alla persona chi manca.** Conosce la zona: due nomi suoi valgono più di cento righe del registro.
+4. **Prepara le schede delle scelte** con `node schede.js --aziende "Nome uno; Nome due" --cartella <spazio>`: copia in `aziende.json` nome, luogo, attività, sito e pagina carriere, così la ricerca parte dai voti. I voti li dai tu, per questa persona: non riusare mai quelli dati per un'altra.
+5. **Per ognuna cerca** sito, pagina che elenca i posti, voti dei dipendenti con il numero di recensioni, annunci adatti, notizie. Poi dai i voti secondo `punteggi.md`.
+6. **Chiedi alla persona chi manca.** Conosce la zona: due nomi suoi valgono più di cento righe del registro.
 
 **Con più agenti in parallelo** (se la persona è d'accordo: consuma parecchio) il lavoro si divide per gruppi di settori. Cosa serve perché i voti restino confrontabili:
 - lo stesso incarico scritto per tutti, con un profilo **anonimo**, il metro per ogni criterio (es. quanti punti vale ogni comune, quale stipendio per settore) e il formato di `aziende.json`;
@@ -82,12 +110,13 @@ node trova_carriere.js --cartella <spazio> --settori "Farmaceutica e biotecnolog
 
 - **Tempi:** circa 40 aziende al minuto, cioè 2'000 in poco meno di un'ora. Va lasciato in sottofondo; se si interrompe, riparte da dov'era.
 - **Il ritmo è limitato apposta** (4 connessioni nuove al secondo, dopo una riserva iniziale). Un modem di casa ne accetta qualche centinaio, poi comincia a rifiutarle: i siti sembrano spenti, il risultato è falso e la rete di casa rallenta per tutti. Non alzare il limite e non avviare due copie insieme.
+- **`siti.csv` è il file da tenere in Git:** contiene solo le aziende già controllate, con sito, pagina "lavora con noi" e note, e si aggiorna da solo a ogni giro. `censimento.csv` è troppo grande e resta sul computer. Se manca (altro computer, sessione nel cloud) `giro_carriere.js` e `punteggi.js` lavorano con `siti.csv`, e `censimento.js` riprende da lì i siti già trovati: la ricerca non si rifà da capo.
 - **Mentre gira, non aprire `censimento.csv` con Excel:** lo script riscrive il file ogni 45 secondi.
 
 | `stato_sito` | Significa |
 |---|---|
 | `confermato` | la pagina riporta il nome e il comune, il CAP o il numero d'impresa |
-| `probabile` | il nome c'è, il luogo no: dai un'occhiata prima di usarlo |
+| `probabile` | il nome c'è, il luogo no: **spesso è un'altra azienda svizzera con un nome simile**. Confronta `descrizione_sito` con `attivita` prima di usarlo (nella prova sul Ticino un'azienda di acciaio era finita sul sito di un marchio di barbecue) |
 | `dubbio` | stesso nome, nessun legame con il paese: spesso è un omonimo straniero |
 | `non raggiunto` | il sito esiste ma non ha risposto: si riprova da solo un altro giorno |
 | `non trovato` | nessun indirizzo convincente. **Non vuol dire che il sito non esista** |
