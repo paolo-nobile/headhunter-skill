@@ -36,6 +36,7 @@ Lo spazio di lavoro ha un generatore in `cv/` (A4, colonna singola, compatibile 
 - `node build.js <nome>` genera `out/<file>.docx` e `.pdf` (il PDF richiede LibreOffice).
 - Le lettere stanno in `cv/letters/<nome>.js`: `node letter.js <nome>`.
 - **Senza Node.js** (per esempio ChatGPT nel browser): scrivi gli stessi contenuti in un file `.json` con le stesse chiavi e usa `python headhunter.py cv <file>.json` o `lettera <file>.json`. L'impaginazione è la stessa. `contact` è una lista di righe nel CV e una riga sola nella lettera. Se mancano telefono o indirizzo scrivi `[telefono]`: lo script ricorda di completarlo.
+- **Se il generatore si ferma**, ha trovato nel testo qualcosa della tabella "Da non dichiarare" di `CONTESTO.md`, o un fatto segnato `[?]`. Togli la frase. Se invece è vera, fattelo confermare dalla persona e correggi la tabella (colonna "Salvo se c'è"). Non aggirare il controllo creando il documento in un altro modo. Se il CV lo scrivi in un altro formato, rileggi tu la tabella prima di consegnare.
 - Per una candidatura nuova: copia la versione più vicina, dai un nome nuovo al file e cambia `file`, poi adatta titolo, profilo, ordine delle competenze e dei punti.
 - Tieni in `cv/README.md` una tabella delle versioni (nome, file, uso).
 - Opzioni di una versione: `photo` (percorso di un PNG quadrato, ritagliato tondo o no), `bodySize` (20 = 10pt, 21 = 10.5pt), `airy` (più interlinea, per le versioni su due pagine), `extra` (sezione aggiuntiva).

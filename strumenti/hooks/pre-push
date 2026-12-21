@@ -1,0 +1,3 @@
+#!/bin/sh
+# Ferma l'invio a GitHub se una prova fallisce. Si attiva una volta: git config core.hooksPath strumenti/hooks
+exec node "$(git rev-parse --show-toplevel)/strumenti/controlla.js"

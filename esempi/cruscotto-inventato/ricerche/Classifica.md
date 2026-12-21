@@ -55,6 +55,7 @@ Come leggerli: **90–100** quasi utopica · **80–89** eccezionale · **70–7
 | In linea con la direzione scelta | 10 | 7 | 7 | direzione principale |
 | Contratto, percentuale e sede | 10 | 5 | 5 | 80%, 15 minuti da casa |
 | Qualità dell'azienda | 7,6 | 3 | 2,3 | punteggio dell'azienda: 76 |
+| **Totale** |  | 100 | 85,3 | 85,3 su 100 = 85 su 100 |
 
 ### Assistante de direction et communication, Institut Modèle de Formation – 76/100
 
@@ -80,6 +81,7 @@ Come leggerli: **90–100** quasi utopica · **80–89** eccezionale · **70–7
 | In linea con la direzione scelta | 5 | 7 | 3,5 | seconda strada |
 | Contratto, percentuale e sede | 7 | 5 | 3,5 | 90%, da negoziare all'80% |
 | Qualità dell'azienda | 6,4 (stima) | 3 | 1,9 | punteggio dell'azienda: 64 |
+| **Totale** |  | 100 | 76,3 | 76,3 su 100 = 76 su 100 |
 
 ### Responsable marketing digital, Assurances Démo SA – 32/100
 
@@ -95,7 +97,7 @@ Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 |---|---|---|---|---|
 | Requisiti obbligatori coperti | 0 | 25 | 0 | 0 su 2 |
 | Lingue richieste | 4 (stima) | 8 | 3,2 | tedesco sotto il livello |
-| Requisiti preferenziali coperti | non si applica | 7 | – | l'annuncio non ne indica |
+| Requisiti preferenziali coperti | non si applica | 7 | – | l'annuncio non ne indica, o contano già in lingue e titoli |
 | Titoli e certificazioni | 2 | 5 | 1 | titolo assente |
 | Mansioni già svolte | 2 (stima) | 14 | 2,8 | sito e newsletter, niente campagne |
 | Livello di responsabilità | 2 | 8 | 1,6 | due livelli sopra |
@@ -105,6 +107,7 @@ Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 | In linea con la direzione scelta | 5 (stima) | 7 | 3,5 | vicina |
 | Contratto, percentuale e sede | 3 | 5 | 1,5 | solo 100% |
 | Qualità dell'azienda | 5,9 | 3 | 1,8 | punteggio dell'azienda: 59 |
+| **Totale** |  | 93 | 29,4 | 29,4 su 93 = 32 su 100 |
 
 ## Aziende
 
@@ -130,6 +133,7 @@ Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 | Pari opportunità e inclusione | n.d. (conta 5) | 3 | 1,5 |  |
 | Contatti | 6 (stima) | 7 | 4,2 | un'ex collega ci lavora |
 | Canale di candidatura diretto | 10 | 3 | 3 | pagina carriere attiva |
+| **Totale** |  | 100 | 76,4 | 76,4 su 100 = 76 su 100 |
 
 ### Institut Modèle de Formation – 64/100
 
@@ -153,6 +157,7 @@ Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 | Pari opportunità e inclusione | n.d. (conta 5) | 3 | 1,5 |  |
 | Contatti | 0 (stima) | 7 | 0 | nessuno |
 | Canale di candidatura diretto | 10 | 3 | 3 | portale dei concorsi |
+| **Totale** |  | 100 | 63,5 | 63,5 su 100 = 64 su 100 |
 
 ### Assurances Démo SA – 59/100
 
@@ -176,6 +181,7 @@ Pesa comunque: coperta meno di metà dei requisiti obbligatori.
 | Pari opportunità e inclusione | n.d. (conta 5) | 3 | 1,5 |  |
 | Contatti | 5 (stima) | 7 | 3,5 | ex datore di lavoro nello stesso settore |
 | Canale di candidatura diretto | 10 | 3 | 3 | portale |
+| **Totale** |  | 100 | 59,1 | 59,1 su 100 = 59 su 100 |
 
 ### Atelier Fictif Sàrl – 39/100
 Senza limiti sarebbe 47: stipendi stabilmente sotto il minimo (massimo 39).
@@ -199,3 +205,4 @@ Senza limiti sarebbe 47: stipendi stabilmente sotto il minimo (massimo 39).
 | Pari opportunità e inclusione | n.d. (conta 5) | 3 | 1,5 |  |
 | Contatti | 0 (stima) | 7 | 0 | nessuno |
 | Canale di candidatura diretto | 5 | 3 | 1,5 | indirizzo generico |
+| **Totale** |  | 100 | 46,5 | 46,5 su 100 = 47 su 100 |

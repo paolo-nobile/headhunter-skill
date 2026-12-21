@@ -5,6 +5,7 @@ Fa gli stessi conti di punteggi.js e preseleziona.js: a parità di voti i punteg
     python headhunter.py preseleziona [--cartella .] [--quante 60]   aziende in ordine di affinità con l'assessment
     python headhunter.py punteggi     [--cartella .]                 punteggi da 1 a 100, Classifica.md e Cruscotto.html
     python headhunter.py cv       cv.json      [--uscita .]          CV in Word (e PDF, se c'è LibreOffice)
+                                                                     si ferma se contiene qualcosa di "Da non dichiarare" (CONTESTO.md)
     python headhunter.py lettera  lettera.json [--uscita .]          lettera in Word (e PDF)
     python headhunter.py criteri      [--cartella .]                 scrive criteri.json, per cambiare i pesi
 
@@ -82,6 +83,9 @@ def leggi_criteri(cartella):
 FORME = {"SA": 15, "Succursale svizzera": 15, "Succursale estera": 15, "Ente di diritto pubblico": 25, "Cooperativa": 10, "Fondazione": 8}
 GRUPPO = re.compile(r"\b(?:international|group|gruppo|groupe|europe|switzerland|suisse|schweiz|svizzera|global|worldwide)\b")
 PICCOLE = re.compile(r"\b(?:studio (?:medico|dentistico|legale|d architettura|di architettura|fisio\w*)|fisio\w*|farmacia|parrucch\w*|coiffeur|hair|estetic\w*|beauty|nails?|barber|bar|ristorante|osteria|pizzeria|grotto|trattoria|kebab|take away|garage|carrozzeria|autolavaggio|pittura|gessatura|idraulic\w*|sanitari|giardin(?:ier\w*|aggio)|piastrell\w*|ponteggi|immobiliare|immobiliari|immo|real estate|fiduciaria|pulizie|taxi|panetteria|macelleria|asilo nido|spitex)\b")
+# Una fondazione che dà soltanto aiuti in denaro non ha posti da offrire, anche se il settore è giusto
+AIUTI = re.compile(r"\b(?:erogazion\w*|erogare|elargi\w*|aiut\w* (?:finanziar|economic)\w*|finanziariamente|sussidi\w*|bors[ae] di studio|beneficenza|assegnazione)\b")
+GESTISCE = re.compile(r"\b(?:gesti\w*|condu(?:zione|rre)|eserci\w*|amministra\w*|cur[ae] (?:a domicilio|infermier\w*|medic\w*))\b")
 FILIALI = re.compile(r"\b(?:gruppo|group|consociate|affiliate|filiali|succursali|multinazional\w*)\b")
 
 
@@ -137,6 +141,7 @@ def preseleziona(cartella=".", quante=60, zitto=False):
             (trovate, min(50, 20 + len(trovate) * 10), "attività: " + ", ".join(trovate[:3])),
             (affine and in_zona(r), 10, "nella zona"),
             (affine and r.get("carriere"), 10, "ha una pagina lavora con noi"),
+            (r["forma"] == "Fondazione" and AIUTI.search(testo) and not GESTISCE.search(testo), -40, "sembra dare solo aiuti in denaro"),
         ):
             if vale:
                 punti += quanto
@@ -170,6 +175,14 @@ def preseleziona(cartella=".", quante=60, zitto=False):
         w.writerows(scelte)
     if not zitto:
         print(f"{len(righe)} aziende, {scartate} tolte perché di solito a piccola scala e fuori dalla ricerca, " + (f"{lontane} fuori dai comuni scelti, " if solo else "") + f"{len(scelte)} in {uscita}.")
+        cerca = lambda settore, parti: settore in preferiti or any(re.search(parti, p) for p in parole)
+        buchi = [nome for nome, vero in (
+            ("la sanità", cerca("sanita e sociale", "anzian|ospedal|clinic|infermier|spitex") and not any("albo cantonale" in r["attivita"] for r in righe)),  # in Ticino gli albi sono già nei dati
+            ("la scuola", cerca("istruzione e ricerca", "scuol|insegn|docent")),
+            ("gli enti pubblici", cerca("enti pubblici", "amministrazione (?:comunale|cantonale)")),
+        ) if vero]
+        if buchi:
+            print(f"INCOMPLETO per {' e '.join(buchi)}: qui mancano associazioni, enti comunali e strutture di gruppi con sede altrove. Prima di consigliare o valutare, chiedi alla persona chi manca e confronta con l'elenco ufficiale del cantone (svizzera.md, sezione 5).")
         # Un nome scritto male non deve sparire in silenzio
         nomi_settori, comuni = sorted({r["settore"] for r in righe if r["settore"]}), {normale(r["comune"]) for r in righe}
         ignoti = [s for s in (filtri.get("settori_preferiti") or []) + (filtri.get("settori_esclusi") or []) if normale(s) not in map(normale, nomi_settori)]
@@ -206,10 +219,10 @@ def valuta(scheda, sezione, aziende=None):
     for r in scheda.get("requisiti") or []:
         tipo, ambito = str(r.get("tipo") or "").strip().lower(), str(r.get("ambito") or "").strip().lower()
         if tipo not in ("obbligatorio", "preferenziale"):
-            avvisi.append(f'{nome}: "{r.get("testo")}" ha un tipo non previsto, lo tratto come obbligatorio')
+            avvisi.append(f'{nome}: "{r.get("testo")}" ha tipo "{"" if r.get("tipo") is None else r["tipo"]}", lo tratto come obbligatorio')
             tipo = "obbligatorio"
         if ambito not in ("", "lingue", "formazione", "generico"):
-            avvisi.append(f'{nome}: "{r.get("testo")}" ha un ambito non previsto, lo conto tra i requisiti')
+            avvisi.append(f'{nome}: "{r.get("testo")}" ha ambito "{r["ambito"]}" non previsto, lo conto tra i requisiti')
             ambito = ""
         v = numero(r.get("copertura"))
         copertura = 0.5 if v is None else min(1, max(0, v))
@@ -226,12 +239,12 @@ def valuta(scheda, sezione, aziende=None):
         if calcolo.startswith("requisiti:"):
             lista = [r for r in contati if r["tipo"] == calcolo.split(":")[1]]
             if not lista:
-                return {"na": True, "prova": "l'annuncio non ne indica"} if requisiti else {"nd": True}
+                return {"na": True, "prova": "l'annuncio non ne indica, o contano già in lingue e titoli"} if requisiti else {"nd": True}
             somma, ignoti = sum(r["copertura"] for r in lista), sum(r["ignota"] for r in lista)
             su10 = lambda x: x / len(lista) * 10
             return {"v": su10(somma), "giu": su10(somma - ignoti / 2), "su": su10(somma + ignoti / 2), "sicuro": 1 - ignoti / len(lista), "certezza": "verificato", "prova": f"{somma:g} su {len(lista)}" + (f", {ignoti} da chiarire" if ignoti else "")}
         dato = voti.get(c["id"])
-        if calcolo == "punteggio_azienda" and not dato:
+        if calcolo == "punteggio_azienda" and (scheda.get("voti") or {}).get(c["id"]) is None:
             az = (aziende or {}).get(normale(scheda.get("azienda")))
             return {"v": az["punteggio"] / 10, "certezza": "verificato" if az["affidabilita"] >= 60 else "stima", "prova": f'punteggio dell\'azienda: {az["punteggio"]}'} if az else {"nd": True}
         if not dato or (dato.get("voto") is None and ("voto" in dato or dato.get("stelle") is None)):
@@ -251,6 +264,8 @@ def valuta(scheda, sezione, aziende=None):
         if v is None or not 0 <= v <= 10:
             avvisi.append(f'{nome}: "{c["nome"]}" ha voto {dato["voto"]}, deve stare tra 0 e 10')
             return {"nd": True}
+        if dato.get("certezza") and dato["certezza"] not in ("verificato", "stima"):
+            avvisi.append(f'{nome}: "{c["nome"]}" certezza "{dato["certezza"]}" non prevista, uso "stima"')
         return {"v": v, "certezza": "verificato" if dato.get("certezza") == "verificato" else "stima", "prova": dato["prova"], "fonte": dato.get("fonte")}
 
     # Un dato mancante vale 5 su 10 e allarga l'intervallo; una stima può sbagliare di 2; ciò che non si applica esce dal conto
@@ -459,6 +474,86 @@ def documento(corpo, margini):
 ACCENTO, GRIGIO = "1F4E79", "505050"
 
 
+# "Da non dichiarare" di CONTESTO.md: stesse regole di cv/controllo.js
+SEZIONE = re.compile(r"non dichiarare|do not (?:claim|declare)|nicht angeben|ne pas (?:d[ée]clarer|mentionner)", re.I)
+TITOLI = re.compile(r"^(?:titol[oi]|titles?|titel|titres?)\s*:\s*", re.I)
+ESCLUSI = {"file", "photo", "labels", "name", "contact", "recipient", "date", "dates", "greeting", "closing"}
+
+
+def piatto(s):
+    return re.sub("[\u0300-\u036f]", "", unicodedata.normalize("NFD", str(s))).lower()
+
+
+def cerca(parola):
+    inizio = parola.endswith("*")
+    corpo = piatto(parola[:-1] if inizio else parola).strip()
+    if not corpo:
+        raise SystemExit(f'"Da non dichiarare": parola non valida "{parola}"')
+    pezzi = [re.escape(p) for p in re.split(r"[\s-]+", corpo) if p]
+    return parola, re.compile(r"(?:^|[^a-z0-9])" + r"[\s-]+".join(pezzi) + ("" if inizio else r"(?![a-z0-9])"))
+
+
+def leggi_regole(contesto):
+    """La tabella | Parole | Solo insieme a | Salvo se c'è | Perché |. None = la sezione non c'è."""
+    righe = contesto.splitlines()
+    da = next((i for i, r in enumerate(righe) if re.match(r"#{1,6}\s", r) and SEZIONE.search(r)), None)
+    if da is None:
+        return None
+    fine = next((i for i, r in enumerate(righe) if i > da and re.match(r"#{1,6}\s", r)), len(righe))
+    elenco = lambda cella: [cerca(p) for p in (re.sub(r'^[`"«“]+|[`"»”]+$', "", x.strip()).strip() for x in cella.split(",")) if p]
+    regole = []
+    for r in [r for r in righe[da + 1:fine] if r.strip().startswith("|")][2:]:
+        celle = [c.strip() for c in re.sub(r"^\||\|$", "", r.strip()).split("|")]
+        parole, insieme, salvo, perche = (celle + [""] * 4)[:4]
+        if re.match(r"^<.*>$", parole) or not (parole + insieme + salvo + perche):
+            continue
+        if not parole:
+            raise SystemExit(f'"Da non dichiarare": riga senza parole: {r.strip()}')
+        regole.append({"titoli": bool(TITOLI.match(parole)), "parole": elenco(TITOLI.sub("", parole)), "insieme": elenco(insieme), "salvo": elenco(salvo), "perche": perche or "fatto non verificato"})
+    return regole
+
+
+def frasi(dato, posto="", titolo=False):
+    if isinstance(dato, str):
+        for f in re.split(r"(?<=[.!?;])\s+", dato):
+            yield posto, titolo, f
+    elif isinstance(dato, (list, tuple)):
+        for x in dato:
+            yield from frasi(": ".join(x) if posto == "skills" and isinstance(x, (list, tuple)) else x, posto, titolo)
+    elif isinstance(dato, dict):
+        for k, x in dato.items():
+            if k not in ESCLUSI:
+                yield from frasi(x, f"{posto} > {k}" if posto else k, k == "title")
+
+
+def problemi(dati, regole):
+    trovati = []
+    for posto, titolo, frase in frasi(dati):
+        testo = piatto(frase)
+        c = lambda x: x[1].search(testo)
+        if "[?]" in frase:
+            trovati.append({"dove": posto, "frase": frase, "parola": "[?]", "perche": "fatto ancora da verificare"})
+        for r in regole:
+            parola = next((p for p in r["parole"] if c(p)), None) if titolo or not r["titoli"] else None
+            if parola and (not r["insieme"] or any(map(c, r["insieme"]))) and not any(map(c, r["salvo"])):
+                trovati.append({"dove": posto, "frase": frase, "parola": parola[0], "perche": r["perche"]})
+    return trovati
+
+
+def via_libera(dati, file, cartella="."):
+    """Si ferma se il documento contiene qualcosa che la persona non può dichiarare."""
+    posti = [pathlib.Path(cartella), pathlib.Path(cartella) / "..", *list(pathlib.Path(file).resolve().parents)[:3]]
+    contesto = next((p / "CONTESTO.md" for p in posti if (p / "CONTESTO.md").exists()), None)
+    regole = leggi_regole(contesto.read_text(encoding="utf-8-sig")) if contesto else None
+    if regole is None:
+        raise SystemExit(f'{file}: NON creato. In CONTESTO.md manca la sezione "### Da non dichiarare" con la sua tabella: senza, non posso controllare cosa c\'è scritto.')
+    if not regole:
+        print('La tabella "Da non dichiarare" di CONTESTO.md è vuota, quindi ho cercato solo i fatti segnati [?].')
+    trovati = problemi(dati, regole)
+    if trovati:
+        raise SystemExit(f'{file}: NON creato, {len(trovati)} cose da togliere (tabella "Da non dichiarare" di CONTESTO.md):\n' + "\n".join(f'  - {t["dove"]}: "{t["parola"]}", {t["perche"]}\n      {t["frase"][:160]}' for t in trovati))
+
+
 def controlla(dati, servono, file):
     """Ferma subito un file incompleto e segnala i segnaposto rimasti."""
     mancano = [k for k in servono if not dati.get(k)]
@@ -595,4 +690,6 @@ if __name__ == "__main__":
     else:
         if not o.file:
             x.error("indica il file .json")
-        {"cv": cv, "lettera": lettera}[o.comando](json.loads(pathlib.Path(o.file).read_text(encoding="utf-8-sig")), o.uscita)
+        contenuti = json.loads(pathlib.Path(o.file).read_text(encoding="utf-8-sig"))
+        via_libera(contenuti, o.file, o.cartella)
+        {"cv": cv, "lettera": lettera}[o.comando](contenuti, o.uscita)

@@ -1,7 +1,7 @@
 // Per chi mantiene il repository: crea i due pacchetti da scaricare, partendo sempre dai file della skill.
 //   headhunter.skill          la skill intera (Claude, e ChatGPT dove si possono caricare le skill)
 //   headhunter-chatgpt.zip    i file per un progetto di ChatGPT nel browser: istruzioni, metodo, script Python, aziende del Ticino
-// Uso: node strumenti/crea_pacchetti.js
+// Uso: node strumenti/crea_pacchetti.js      (prima lancia controlla.js: se una prova fallisce i pacchetti non si creano)
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
@@ -12,7 +12,7 @@ const leggi = (...p) => fs.readFileSync(path.join(radice, ...p), "utf8").replace
 // ---------- zip senza dipendenze ----------
 const TAB = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
 const crc = (b) => { let c = ~0; for (const x of b) c = TAB[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
-function zip(uscita, file) {
+function zip(file) {
   const pezzi = [], indice = [];
   let dove = 0;
   for (const [nome, contenuto] of file) {
@@ -27,16 +27,18 @@ function zip(uscita, file) {
   }
   const centrale = Buffer.concat(indice), fine = Buffer.alloc(22);
   fine.write("PK\x05\x06", 0, "latin1"); fine.writeUInt16LE(file.length, 8); fine.writeUInt16LE(file.length, 10); fine.writeUInt32LE(centrale.length, 12); fine.writeUInt32LE(dove, 16);
-  fs.writeFileSync(uscita, Buffer.concat([...pezzi, centrale, fine]));
-  console.log(`${path.relative(radice, uscita)}: ${file.length} file, ${(fs.statSync(uscita).size / 1e6).toFixed(2)} MB`);
+  return Buffer.concat([...pezzi, centrale, fine]);
 }
 
 // ---------- la skill ----------
 const SALTA = new Set(["evals", "node_modules", "__pycache__", ".DS_Store", "out"]);
 const cammina = (d) => fs.readdirSync(d, { withFileTypes: true }).sort((x, y) => (x.name < y.name ? -1 : 1)).filter((x) => !(SALTA.has(x.name)) && !x.name.startsWith("~$")).flatMap((x) => (x.isDirectory() ? cammina(path.join(d, x.name)) : [path.join(d, x.name)]));
-zip(path.join(radice, "headhunter.skill"), cammina(skill).map((f) => [path.relative(radice, f).split(path.sep).join("/"), fs.readFileSync(f)]));
+// Fine riga sempre LF, così il pacchetto è uguale da qualunque computer lo si crei
+const testo = (f) => (/\.(?:js|py|md|json|yaml|yml|sh|txt|csv|html|svg)$|\.gitignore$/.test(f) ? Buffer.from(fs.readFileSync(f, "latin1").replace(/\r\n/g, "\n"), "latin1") : fs.readFileSync(f));
+const laSkill = () => cammina(skill).map((f) => [path.relative(radice, f).split(path.sep).join("/"), testo(f)]);
 
 // ---------- la versione per ChatGPT ----------
+function perChatGpt() {
 const ref = (n) => leggi("headhunter", "references", n).trim();
 const criteri = JSON.parse(leggi("headhunter", "assets", "spazio", "ricerche", "dati", "criteri.json"));
 const tabella = (s) => ["| id | Criterio | Peso | Come si dà il voto |", "|---|---|---|---|", ...s.gruppi.flatMap((g) => g.criteri.map((c) => `| \`${c.id}\` | ${c.nome} | ${c.peso} | ${c.ancore ? Object.entries(c.ancore).map(([k, v]) => `${k} = ${v}`).join("; ") : "lo calcola lo script"} |`))].join("\n");
@@ -100,11 +102,23 @@ const testoCriteri = JSON.stringify(criteri);
 if (testoCriteri.includes("'''") || testoCriteri.includes("\\")) throw new Error("criteri.json: caratteri da controllare");
 const istruzioni = leggi("chatgpt", "istruzioni.md").trim();
 if (istruzioni.length > 7500) throw new Error(`istruzioni.md è troppo lungo: ${istruzioni.length} caratteri`);
-zip(path.join(radice, "headhunter-chatgpt.zip"), [
+return [
   ["LEGGIMI.txt", "1. Crea un progetto in ChatGPT.\n2. Impostazioni del progetto > Istruzioni: incolla tutto il testo di 1_istruzioni_da_incollare.txt\n3. File del progetto: carica metodo.md, headhunter.py e aziende_ticino.csv (solo per il Ticino).\n4. Aggiungi il tuo CV e scrivi: Voglio iniziare una ricerca di lavoro.\n\nGuida completa: https://github.com/paolo-nobile/headhunter-skill/tree/main/chatgpt\n"],
   ["1_istruzioni_da_incollare.txt", "\ufeff" + istruzioni + "\n"],
   ["metodo.md", metodo],
   ["headhunter.py", py.replace(segno, () => `CRITERI_INCLUSI = r'''${testoCriteri}'''`)],
-  ["aziende_ticino.csv", fs.readFileSync(path.join(radice, "dati", "ticino", "aziende.csv"))],
-]);
-console.log(`istruzioni: ${istruzioni.length} caratteri; metodo.md: ${Math.round(metodo.length / 1000)} mila caratteri`);
+  ["aziende_ticino.csv", testo(path.join(radice, "dati", "ticino", "aziende.csv"))],
+];
+}
+
+const pacchetti = () => ({ "headhunter.skill": laSkill(), "headhunter-chatgpt.zip": perChatGpt() });
+module.exports = { pacchetti };
+
+if (require.main === module) require("./controlla").esegui({ pacchetti: false }).then((bene) => {
+  if (!bene) { console.error("\nPacchetti NON creati: prima correggi i problemi qui sopra."); process.exit(1); }
+  for (const [nome, file] of Object.entries(pacchetti())) {
+    const dati = zip(file);
+    fs.writeFileSync(path.join(radice, nome), dati);
+    console.log(`Creato ${nome}: ${file.length} file, ${(dati.length / 1e6).toFixed(2)} MB`);
+  }
+});

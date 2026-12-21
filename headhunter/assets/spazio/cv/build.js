@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { build } = require("./render");
+const { viaLibera } = require("./controllo");
 
 const variantsDir = path.join(__dirname, "variants");
 const outDir = path.join(__dirname, "out");
@@ -18,6 +19,7 @@ const names = fs.readdirSync(variantsDir)
 (async () => {
   for (const name of names) {
     const cv = require(path.join(variantsDir, name));
+    if (!viaLibera(cv, name)) { process.exitCode = 1; continue; }
     const docx = path.join(outDir, `${cv.file}.docx`);
     fs.writeFileSync(docx, await build(cv));
     execFileSync(require("./soffice")(), ["--headless", "--convert-to", "pdf", "--outdir", outDir, docx], { stdio: "ignore" });

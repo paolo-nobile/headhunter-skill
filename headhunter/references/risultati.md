@@ -89,6 +89,7 @@ Controlla le date con i certificati: titoli e periodi nel CV devono coincidere c
 - **Strumenti dichiarati più del reale**: il livello lo dichiara la persona, ma va messo alla prova ("domani in un test pratico, lo sapresti fare?").
 - **Errori di vecchi documenti**: se un vecchio CV attribuiva un'esperienza al datore di lavoro sbagliato, annotalo come errore da non ripetere.
 - **Materiali con dati di altri**: foto di tabelle con nomi di colleghi, schermate di sistemi interni: non si mostrano.
+- **Tutto ciò che si può riconoscere da una parola** (titoli, strumenti, nomi, cifre riservate) va nella tabella "Da non dichiarare" di `CONTESTO.md`, che blocca i documenti: un'annotazione in prosa si dimentica.
 - **Racconti da non fare**: conflitti, contesti politici, informazioni sui proprietari dell'azienda; annotali come "contesto da non raccontare".
 
 ## 6. Il formato nell'archivio (`CONTESTO.md`, sezione "Fatti verificati")
@@ -100,10 +101,9 @@ Controlla le date con i certificati: titoli e periodi nel CV devono coincidere c
 - <Risultato> [C/F/D/P]
 - **Storia chiave:** <Situazione → azione → risultato, in 4-6 righe>.
 - **Citazioni utili:** "<frase esatta>" (<ruolo di chi l'ha scritta>, <data>).
-- **Da non dichiarare:** <...>.
 - **Contesto da non raccontare:** <...>.
 ```
 
-Più una sezione **Competenze** con i livelli dichiarati dalla persona (avanzato, buono, base) e una lista **"Non dichiarare"**, e una sezione **Lingue** con livelli onesti.
+Più una sezione **Competenze** con i livelli dichiarati dalla persona (avanzato, buono, base), la tabella **"Da non dichiarare"** e una sezione **Lingue** con livelli onesti.
 
 Prima di chiudere la fase, rileggi l'archivio con la persona, una sezione alla volta, e fai confermare.

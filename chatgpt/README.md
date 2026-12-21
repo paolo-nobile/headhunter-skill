@@ -45,7 +45,7 @@ Il piano gratuito accetta 5 file per progetto: i 3 del pacchetto, il tuo CV e `C
 
 ## Da sapere
 
-- **I calcoli sono gli stessi.** `headhunter.py` dà gli stessi punteggi della versione per Claude: i due programmi sono stati confrontati su 142 aziende e 24 annunci, senza differenze.
+- **I calcoli sono gli stessi.** `headhunter.py` dà gli stessi punteggi della versione per Claude: prima di ogni pubblicazione i due programmi valutano le stesse 400 aziende e gli stessi 400 annunci inventati, e basta una differenza per fermarla.
 - **Il metodo è nato e provato con Claude.** Gli script sono stati provati anche fuori, ma le conversazioni con ChatGPT no: se qualcosa non va, [segnalalo](https://github.com/paolo-nobile/headhunter-skill/issues).
 - **Se ChatGPT dice che non trova un file,** controlla che sia tra i file del progetto e apri una chat nuova.
 - **La tua privacy:** CV e certificati che carichi vanno a OpenAI. Nelle impostazioni puoi scegliere se le tue chat servono ad addestrare i modelli. Non caricare documenti interni del tuo datore di lavoro.

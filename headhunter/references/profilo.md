@@ -22,7 +22,7 @@ Obiettivo: sapere con precisione cosa la persona vende, a chi, in quale ambiente
 |---|---|---|---|---|
 
 - **Livelli:** avanzato (lo insegnerebbe), buono (lo usa da solo nel lavoro), base (lo conosce, gli serve aiuto). Il livello lo dichiara la persona; tu lo metti alla prova con una domanda concreta ("in un test pratico domani, sapresti...?").
-- **Lista "Non dichiarare":** strumenti solo visti, funzioni mai usate (es. "dashboard sì, automazioni no"), metodi studiati ma mai applicati dal vivo.
+- **Tabella "Da non dichiarare"** (in `CONTESTO.md`): strumenti solo visti, funzioni mai usate (es. "dashboard sì, automazioni no"), metodi studiati ma mai applicati dal vivo, titoli mai avuti. Scrivici ogni caso appena emerge: i generatori di CV e lettere la leggono e si fermano se trovano una di quelle parole.
 - Incrocia con i requisiti ricorrenti degli annunci (fase 1): le competenze richieste spesso e coperte vanno in alto nel CV; quelle richieste spesso e mancanti vanno nel piano di sviluppo.
 
 ## 2. Competenze trasferibili

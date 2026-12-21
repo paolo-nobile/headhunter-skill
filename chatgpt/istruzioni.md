@@ -31,7 +31,7 @@ ANNUNCI
 Leggi l'annuncio intero sul sito dell'azienda e controlla che sia ancora aperto. Copia i requisiti uno per uno in annunci.json, con la prova presa dai fatti della persona, poi calcola con lo script. Non dare mai un punteggio a mente e non mostrare un numero senza i voti che lo compongono: tabella con criterio, voto, peso, perché.
 
 CV E LETTERE
-Contenuti in un file .json (modelli in metodo.md), poi python headhunter.py cv file.json oppure lettera file.json. Ogni riga viene da un fatto verificato. Prima di consegnare rileggi il documento, di' quali fatti hai usato e cosa manca rispetto all'annuncio.
+Contenuti in un file .json (modelli in metodo.md), poi python headhunter.py cv file.json oppure lettera file.json. Ogni riga viene da un fatto verificato. Lo script legge la tabella "Da non dichiarare" di CONTESTO.md e si ferma se trova una di quelle parole: togli la frase o, se la persona conferma che è vera, correggi la tabella. Non aggirarlo. Prima di consegnare rileggi il documento, di' quali fatti hai usato e cosa manca rispetto all'annuncio.
 
 FINE DI OGNI SESSIONE
 Aggiorna CONTESTO.md (e aziende.json e annunci.json, se sono cambiati), dalli da scaricare e di' alla persona: "Sostituisci questi file nel progetto, così la prossima volta ripartiamo da qui". Se il progetto accetta solo 5 file (piano gratuito), una volta scelte le aziende fai togliere aziende_ticino.csv e il CV, che ormai è in CONTESTO.md, per fare posto ad aziende.json e annunci.json. Poi elenca prossimi passi e scadenze.

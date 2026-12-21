@@ -1,0 +1,21 @@
+{
+  "contesto": "# Contesto di una persona inventata\n\n### Competenze\n\n| Area | Livello |\n|---|---|\n| Salesforce | non c'entra: questa tabella non è quella giusta |\n\n### Da non dichiarare\n\nTesto di spiegazione.\n\n| Parole | Solo insieme a | Salvo se c'è | Perché |\n|---|---|---|---|\n| Salesforce, Figma, SAP | | | mai usati |\n| HubSpot | automaz*, automat*, workflow* | | solo dashboard e report |\n| A/B | condott*, eseguit*, ran | progettat* | solo progettati |\n| titolo: Marketing Manager, Head of | | | titolo mai avuto |\n| C++ | | | mai usato |\n| <es. riga del modello> | | | non conta |\n\n### Lingue\n\n| Photoshop | | | questa riga è fuori dalla sezione |\n",
+  "casi": [
+    { "nome": "CV pulito", "dati": { "profile": "Specialista di marketing. Dashboard in HubSpot.", "skills": [["Grafica", "Photoshop, Canva"]] }, "trova": [] },
+    { "nome": "strumento mai usato", "dati": { "skills": [["CRM", "HubSpot, Salesforce"]] }, "trova": ["Salesforce"] },
+    { "nome": "maiuscole e punteggiatura", "dati": { "profile": "Uso (FIGMA)." }, "trova": ["Figma"] },
+    { "nome": "SAP non è sapere", "dati": { "profile": "Sapere ascoltare; sapone, C1 di tedesco, C# no." }, "trova": [] },
+    { "nome": "HubSpot con automazioni", "dati": { "experience": [{ "title": "Specialista", "bullets": ["Create automazioni in HubSpot per la newsletter"] }] }, "trova": ["HubSpot"] },
+    { "nome": "due frasi separate non si sommano", "dati": { "profile": "Report in HubSpot. Mi interessa l'automazione." }, "trova": [] },
+    { "nome": "etichetta e strumento insieme", "dati": { "skills": [["Marketing automation", "HubSpot"]] }, "trova": ["HubSpot"] },
+    { "nome": "test condotti", "dati": { "body": ["Ho condotto test A/B sulla newsletter."] }, "trova": ["A/B"] },
+    { "nome": "test progettati, ammesso", "dati": { "body": ["Ho progettato test A/B, poi eseguiti da un'agenzia: progettati da me."] }, "trova": [] },
+    { "nome": "titolo mai avuto", "dati": { "experience": [{ "title": "Marketing Manager", "bullets": ["Campagne"] }] }, "trova": ["Marketing Manager"] },
+    { "nome": "il capo aveva quel titolo", "dati": { "experience": [{ "title": "Assistente", "bullets": ["Riportavo al Marketing Manager"] }] }, "trova": [] },
+    { "nome": "trattino al posto dello spazio", "dati": { "education": [{ "title": "Head-of Marketing", "detail": "x" }] }, "trova": ["Head of"] },
+    { "nome": "simboli nel nome", "dati": { "profile": "Sviluppo in C++, e Python." }, "trova": ["C++"] },
+    { "nome": "fatto da verificare", "dati": { "profile": "Budget di 80'000 franchi [?]." }, "trova": ["[?]"] },
+    { "nome": "destinatario con quel nome", "dati": { "recipient": ["Salesforce Svizzera"], "file": "CV_SAP", "body": ["Mi candido da voi."] }, "trova": [] },
+    { "nome": "più problemi insieme", "dati": { "headline": "Figma", "extra": { "heading": "Altro", "bullets": ["SAP"] } }, "trova": ["Figma", "SAP"] }
+  ]
+}

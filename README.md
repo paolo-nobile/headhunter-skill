@@ -89,7 +89,7 @@ Sette fasi, ognuna con la sua guida: intake e assessment in stile executive sear
 ### Principi
 
 - Un'unica fonte di verità (`CONTESTO.md`), da cui si generano tutti i documenti.
-- Mai inventare fatti, numeri, titoli o strumenti; ogni fatto ha la sua fonte.
+- Mai inventare fatti, numeri, titoli o strumenti; ogni fatto ha la sua fonte. Ciò che hai segnato in "Da non dichiarare" blocca il documento: CV e lettera non vengono creati finché c'è.
 - Franchezza da headhunter, niente adulazione, testi pronti invece di consigli.
 - La skill prepara, la persona invia: sui portali si legge e basta.
 
@@ -123,7 +123,9 @@ headhunter/
 └── evals/                   test cases (run with `claude plugin eval`)
 chatgpt/                     guide and instructions for ChatGPT
 dati/ticino/                 companies of Canton Ticino: aziende.csv and a readable page
-strumenti/                   for maintainers: builds the packages and the public data
+strumenti/                   for maintainers: `node strumenti/controlla.js` runs every check (scores in Node.js and
+                             Python, document block, links, privacy, packages); `crea_pacchetti.js` builds the
+                             packages only if they pass, and GitHub reruns them on every push
 ```
 
 ## Author

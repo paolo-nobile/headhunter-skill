@@ -1,5 +1,7 @@
 // Dal censimento completo toglie ciò che è chiaramente fuori, usando solo quello che il registro dice già.
-// Uso: node preseleziona.js [--cartella <spazio>] [--quante 1200]
+// Uso: node preseleziona.js [--cartella <spazio>] [--quante 1200] [--mostra 40]
+//      node preseleziona.js --territorio ticino --settori "Fiduciarie, legale e revisione" --parole "contabil; revision" --luoghi "Mendrisio; Chiasso" [--cartella <spazio>]
+//      La seconda forma fa tutto in un colpo: carica il territorio pronto, scrive i filtri in ricerca.json e mostra le prime. Con --luoghi restano solo quei comuni.
 // Filtri: ricerche/dati/ricerca.json -> settori_preferiti, settori_esclusi, parole_attivita, luoghi, solo_luoghi, aziende_segnalate.
 //         Vengono dall'assessment della persona (territorio.md, sezione 3): senza, l'ordine guarda solo la dimensione ed è uguale per tutti.
 // Scrive  ricerche/dati/preselezione.csv, dalla più promettente, con i motivi. Non tocca censimento.csv.
@@ -14,11 +16,14 @@
 // Quindi l'elenco va letto tutto, per settore: chi legge riconosce i nomi che il filtro non può riconoscere (territorio.md, sezione 4).
 const fs = require("fs");
 const path = require("path");
-const { argomenti, leggiCsv, leggiJson, normale, scriviCsv } = require("./lib/comune");
+const { spawnSync } = require("child_process");
+const { argomenti, leggiCsv, leggiJson, normale, scriviCsv, scriviJson } = require("./lib/comune");
 
 const FORME = { "SA": 15, "Succursale svizzera": 15, "Succursale estera": 15, "Ente di diritto pubblico": 25, "Cooperativa": 10, "Fondazione": 8 };
 const GRUPPO = /\b(?:international|group|gruppo|groupe|europe|switzerland|suisse|schweiz|svizzera|global|worldwide)\b/;
 const PICCOLE = /\b(?:studio (?:medico|dentistico|legale|d architettura|di architettura|fisio\w*)|fisio\w*|farmacia|parrucch\w*|coiffeur|hair|estetic\w*|beauty|nails?|barber|bar|ristorante|osteria|pizzeria|grotto|trattoria|kebab|take away|garage|carrozzeria|autolavaggio|pittura|gessatura|idraulic\w*|sanitari|giardin(?:ier\w*|aggio)|piastrell\w*|ponteggi|immobiliare|immobiliari|immo|real estate|fiduciaria|pulizie|taxi|panetteria|macelleria|asilo nido|spitex)\b/;
+// Una fondazione che dà soltanto aiuti in denaro non ha posti da offrire, anche se il settore è giusto
+const AIUTI = /\b(?:erogazion\w*|erogare|elargi\w*|aiut\w* (?:finanziar|economic)\w*|finanziariamente|sussidi\w*|bors[ae] di studio|beneficenza|assegnazione)\b/, GESTISCE = /\b(?:gesti\w*|condu(?:zione|rre)|eserci\w*|amministra\w*|cur[ae] (?:a domicilio|infermier\w*|medic\w*))\b/;
 const PERSONALE = /(?:previdenza|pr[eé]voyance|vorsorge|pension\w*|sociale|patronale|sussidio|welfare).*?(?:personale|dipendenti|personnel|personals?|gruppo|groupe|delle?a?|de la|der)\s+(?:della |delle |dell'|del |de |der )?(?:ditta |ditte |gruppo |societ[aà] )?(.+)$/i;
 
 // "Rossi & Co. SA, succursale di Lugano" -> "rossi co"
@@ -27,6 +32,14 @@ const nocciolo = (nome) => normale(nome.replace(/,.*$/, "").replace(/\b(?:in liq
 const a = argomenti();
 const dati = path.join(path.resolve(a.cartella || "."), "ricerche", "dati");
 const filtri = leggiJson(path.join(dati, "ricerca.json"), {});
+const detti = Object.entries({ settori: "settori_preferiti", parole: "parole_attivita", luoghi: "luoghi" }).filter(([k]) => typeof a[k] === "string");
+for (const [k, campo] of detti) filtri[campo] = a[k].split(";").map((s) => s.trim()).filter(Boolean);
+if (typeof a.luoghi === "string") filtri.solo_luoghi = true;
+if (detti.length) { fs.mkdirSync(dati, { recursive: true }); scriviJson(path.join(dati, "ricerca.json"), filtri); }
+if (a.territorio && !fs.existsSync(path.join(dati, "censimento.csv"))) {
+  const r = spawnSync(process.execPath, [path.join(__dirname, "territorio_pronto.js"), String(a.territorio), "--cartella", path.resolve(a.cartella || ".")], { encoding: "utf8" });
+  if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1); }
+}
 const elenco = (x) => (x || []).map(normale).filter(Boolean);
 const preferiti = elenco(filtri.settori_preferiti), esclusi = elenco(filtri.settori_esclusi), parole = elenco(filtri.parole_attivita), luoghi = elenco(filtri.luoghi);
 // Un nome con la virgola ("Fondazione patrizia, Casa anziani, Losone") si cerca intero, gli altri anche senza forma giuridica
@@ -34,7 +47,7 @@ const segnalate = (filtri.aziende_segnalate || []).filter((x) => normale(x)).map
 const eSegnalata = (r) => { const n = nocciolo(r.nome), tutto = normale(r.nome); return segnalate.some((s) => tutto === s.intero || (s.corto && (n === s.corto || n.startsWith(s.corto + " ")))); };
 const guidato = preferiti.length + parole.length + segnalate.length > 0;
 const file = path.join(dati, "censimento.csv");
-if (!require("fs").existsSync(file)) { console.error("Manca ricerche/dati/censimento.csv: crealo con censimento.js, o con territorio_pronto.js se la regione è già pronta."); process.exit(1); }
+if (!fs.existsSync(file)) { console.error("Manca ricerche/dati/censimento.csv: aggiungi --territorio ticino, o crealo con censimento.js per le altre regioni."); process.exit(1); }
 const righe = leggiCsv(file);
 
 const conPersonale = new Set();
@@ -75,6 +88,7 @@ for (const r of attive) {
   const affine = segnalata || inSettore || trovate.length > 0;
   if (affine && inZona(r)) piu(10, "nella zona");
   if (affine && r.carriere) piu(10, "ha una pagina lavora con noi");
+  if (r.forma === "Fondazione" && AIUTI.test(testo) && !GESTISCE.test(testo)) piu(-40, "sembra dare solo aiuti in denaro");
   if (personale) grande(35, "fondo di previdenza del personale");
   if (FORME[r.forma]) grande(FORME[r.forma]);
   if (nSedi >= 3) grande(15, `${nSedi} sedi iscritte`); else if (nSedi === 2) grande(8, "2 sedi iscritte");
@@ -94,6 +108,13 @@ const fuori = scelte.slice(0, +a.quante || Infinity);
 scriviCsv(path.join(dati, "preselezione.csv"), fuori, ["punti", "nome", "comune", "forma", "settore", "motivi", "attivita", "sito", "carriere", "uid"]);
 console.log(`Iscritte ${righe.length}. Tolte perché di solito a piccola scala: ${scartate}. ${filtri.solo_luoghi ? `Fuori dai comuni scelti: ${lontane}. ` : ""}Da leggere: ${fuori.length}.`);
 for (const [s, n] of [...fuori.reduce((m, r) => m.set(r.settore, (m.get(r.settore) || 0) + 1), new Map())].sort((x, y) => y[1] - x[1])) console.log(`  ${String(n).padStart(5)}  ${s}`);
+const cerca = (settore, re) => preferiti.includes(settore) || parole.some((p) => re.test(p));
+const buchi = [
+  cerca("sanita e sociale", /anzian|ospedal|clinic|infermier|spitex/) && !righe.some((r) => /albo cantonale/.test(r.attivita)) && "la sanità", // in Ticino gli albi sono già nei dati
+  cerca("istruzione e ricerca", /scuol|insegn|docent/) && "la scuola",
+  cerca("enti pubblici", /amministrazione (?:comunale|cantonale)/) && "gli enti pubblici",
+].filter(Boolean);
+if (buchi.length) console.log(`INCOMPLETO per ${buchi.join(" e ")}: qui mancano associazioni, enti comunali e strutture di gruppi con sede altrove. Prima di consigliare o valutare, chiedi alla persona chi manca e confronta con l'elenco ufficiale del cantone (svizzera.md, sezione 5).`);
 // Un nome scritto male non deve sparire in silenzio
 const nomiSettori = [...new Set(righe.map((r) => r.settore))].filter(Boolean).sort(), comuni = new Set(righe.map((r) => normale(r.comune)));
 const mancanti = segnalate.filter((s) => !scelte.some((r) => { const n = nocciolo(r.nome); return normale(r.nome) === s.intero || (s.corto && (n === s.corto || n.startsWith(s.corto + " "))); })).map((s) => s.detto);
@@ -103,3 +124,7 @@ if (settoriIgnoti.length) console.log(`ATTENZIONE, settori che non esistono: ${s
 const comuniIgnoti = (filtri.luoghi || []).filter((l) => normale(l) && !comuni.has(normale(l)));
 if (comuniIgnoti.length) console.log(`Non sono comuni dell'elenco (le frazioni stanno sotto il loro comune): ${comuniIgnoti.join(", ")}`);
 if (!preferiti.length && !parole.length) console.log("Suggerimento: compila settori_preferiti e parole_attivita in ricerca.json, con ciò che è emerso dall'assessment: senza, il filtro vede solo la dimensione.");
+const mostra = fuori.slice(0, a.mostra === undefined ? 40 : +a.mostra || 0);
+if (mostra.length) console.log("Sono ordinate per leggerle, NON sono punteggi: controlla cosa fa ognuna prima di proporla. Le prime:");
+for (const r of mostra) console.log(`  ${r.nome} | ${r.comune} | ${r.motivi} | ${r.attivita.slice(0, 90)}${r.carriere ? " | " + r.carriere : ""}`);
+if (fuori.length > mostra.length) console.log(`Le altre ${fuori.length - mostra.length} sono in ricerche/dati/preselezione.csv.`);

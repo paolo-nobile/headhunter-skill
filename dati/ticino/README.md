@@ -1,6 +1,6 @@
 # Aziende del Canton Ticino
 
-**22'400 aziende e enti** con comune, settore e attività; **824** con il sito e **243 pagine "lavora con noi"** diverse, elencate qui sotto. Tutto l'elenco è in [`aziende.csv`](aziende.csv), che si apre con Excel.
+**22'465 aziende e enti** con comune, settore e attività; **824** con il sito e **243 pagine "lavora con noi"** diverse, elencate qui sotto. Tutto l'elenco è in [`aziende.csv`](aziende.csv), che si apre con Excel.
 
 I dati sono uguali per tutti: non c'è nessun voto e nessuna classifica. Quanto un'azienda faccia per te dipende dal tuo profilo, e lo calcola la skill partendo dal **tuo** assessment.
 
@@ -15,7 +15,8 @@ I dati sono uguali per tutti: non c'è nessun voto e nessuna classifica. Quanto 
 - **Fonte:** Ufficio federale di giustizia, Indice centrale delle ditte (Zefix), dati aperti su [LINDAS](https://ld.admin.ch/), stato al 21.12.2026. Uso libero con indicazione della fonte. Fa fede solo il registro di commercio.
 - **Settore, sito e pagina "lavora con noi" sono stati trovati in automatico** e possono essere sbagliati. I siti pubblicati nominano l'azienda e il suo comune; quelli incerti sono stati lasciati fuori. In un controllo a campione su 55 siti, 2 o 3 sembravano di un'altra azienda con un nome simile. Vuoto vuol dire "non controllato o non trovato", non "non esiste".
 - **Una pagina trovata non significa posti aperti.** Una non trovata non significa che l'azienda non assuma.
-- **Non ci sono** ditte individuali, associazioni, società in liquidazione, società con il solo recapito presso terzi, holding e gran parte delle immobiliari. Non ci sono indirizzi né nomi di persone, salvo quando fanno parte della ragione sociale.
+- **Case per anziani e cure a domicilio** che il registro non ha vengono dagli [albi dell'Ufficio di sanità](https://www.ti.ch/ufficiosanita) del Cantone (11.06.2025 e 17.11.2026).
+- **Non ci sono** ditte individuali, altre associazioni, società in liquidazione, società con il solo recapito presso terzi, holding e gran parte delle immobiliari. Non ci sono indirizzi né nomi di persone, salvo quando fanno parte della ragione sociale.
 - **Vuoi correggere o togliere una riga?** [Apri una segnalazione](https://github.com/paolo-nobile/headhunter-skill/issues).
 - Questo progetto non è legato a nessuna delle aziende elencate.
 

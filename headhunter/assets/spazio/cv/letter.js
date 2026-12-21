@@ -14,6 +14,7 @@ const para = (text, o = {}, p = {}) => new Paragraph({ spacing: { after: 160, li
 
 const name = process.argv[2];
 const l = require(path.join(__dirname, "letters", name));
+if (!require("./controllo").viaLibera(l, name)) process.exit(1);
 
 const children = [
   new Paragraph({ spacing: { after: 20 }, children: [run(l.name.toUpperCase(), { bold: true, size: 32, color: ACCENT })] }),

@@ -27,4 +27,6 @@ Per una nuova candidatura: copia la versione più vicina in `variants/`, cambia 
 
 Opzioni di ogni versione: `photo` (`true` per `foto.png`, oppure un percorso), `bodySize` (20 = 10pt, 21 = 10.5pt), `airy` (più interlinea, per le versioni su due pagine), `extra` (sezione aggiuntiva).
 
+Il generatore si ferma se nel testo c'è qualcosa della tabella "Da non dichiarare" di `CONTESTO.md`, o un fatto ancora segnato `[?]` (il controllo è in `controllo.js`).
+
 Regola delle pagine: una pagina piena a 10pt, oppure due pagine a 10.5pt con `airy: true` e la seconda piena almeno a metà.

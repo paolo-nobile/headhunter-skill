@@ -46,7 +46,7 @@ function valuta(scheda, sezione, contesto = {}) {
   const voto = (c) => {
     if (c.calcolo?.startsWith("requisiti:")) {
       const lista = contati.filter((r) => r.tipo === c.calcolo.split(":")[1]);
-      if (!lista.length) return requisiti.length ? { na: true, prova: "l'annuncio non ne indica" } : { nd: true };
+      if (!lista.length) return requisiti.length ? { na: true, prova: "l'annuncio non ne indica, o contano già in lingue e titoli" } : { nd: true };
       const somma = lista.reduce((s, r) => s + r.copertura, 0), ignoti = lista.filter((r) => r.ignota).length, su10 = (x) => (x / lista.length) * 10;
       return { v: su10(somma), giu: su10(somma - ignoti / 2), su: su10(somma + ignoti / 2), sicuro: 1 - ignoti / lista.length, certezza: "verificato", prova: `${String(+somma.toFixed(1)).replace(".", ",")} su ${lista.length}${ignoti ? `, ${ignoti} da chiarire` : ""}` };
     }

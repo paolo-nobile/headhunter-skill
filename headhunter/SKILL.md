@@ -41,6 +41,10 @@ Il modello mentale è quello di un headhunter che lavora **per il candidato**: l
    Poi `cd cv && npm install` (servono Node.js e, per i PDF, LibreOffice).
 3. **Chiedi subito se c'è un'urgenza**: un annuncio in scadenza, un colloquio fissato, una scadenza di disoccupazione o di disdetta. Se c'è, fai un intake rapido (fase 1, solo i vincoli duri), prepara quella candidatura e poi torna al percorso completo.
 4. **Se la persona chiede una cosa sola** (rivedere il CV, una lettera, una mappa delle aziende), falla, ma prima raccogli il minimo che serve a farla bene: vincoli duri, direzione, e i fatti verificati dei ruoli che userai. Un CV riscritto senza sapere cosa la persona ha fatto davvero è solo un CV più elegante con gli stessi buchi. Alla fine proponi il percorso completo in una riga, senza insistere.
+   **Se chiede quali aziende in Ticino,** parti da questo comando e non dal web, che ne trova solo una parte (settori, parole e comuni li ricavi da ciò che ha scritto):
+   ```
+   node <cartella della skill>/scripts/preseleziona.js --territorio ticino --settori "Fiduciarie, legale e revisione" --parole "contabil; revision" --luoghi "Mendrisio; Chiasso; Balerna" --cartella <cartella di lavoro>
+   ```
 5. **Altrimenti proponi il percorso** in poche righe e parti dalla fase 1. Non serve finire una fase in una sola sessione: annota in `CONTESTO.md` dove ti sei fermato.
 
 ---
@@ -52,7 +56,7 @@ Leggi la guida della fase quando ci arrivi, non prima: ognuna contiene metodo, d
 | Fase | Cosa produce | Guida |
 |---|---|---|
 | 1. Intake e assessment | vincoli duri, storico della ricerca, percorso ruolo per ruolo; le domande aperte (`profilo/Domande.md`); la prima bozza del **rapporto di assessment** in stile executive search (`profilo/Assessment.md`), completata dopo le fasi 2, 4 e 5 | `references/assessment.md` |
-| 2. Risultati e prove | l'archivio dei **fatti verificati**, con fonte per ogni fatto, le storie chiave e le cose da non dichiarare (in `CONTESTO.md`) | `references/risultati.md` |
+| 2. Risultati e prove | l'archivio dei **fatti verificati**, con fonte per ogni fatto, le storie chiave e la tabella delle cose da non dichiarare, che blocca CV e lettere (in `CONTESTO.md`) | `references/risultati.md` |
 | 3. Portfolio | inventario di tutto ciò che la persona ha prodotto, cosa si può mostrare, 4-6 pezzi scelti in PDF | `references/portfolio.md` |
 | 4. Forze, competenze, stile, posizionamento | matrice delle competenze, forze con prove, stile di lavoro e ambiente ideale, posizionamento distintivo, ruoli target, presentazioni pronte (`profilo/Profilo.md`) | `references/profilo.md` |
 | 5. Mappa del mercato | il **censimento** di tutte le aziende della regione (attività, sito, pagina "lavora con noi"), le 30-60 che contano con un **punteggio da 1 a 100**, portali e ruoli da cercare | `references/mercato.md`, poi `references/territorio.md` e `references/punteggi.md` |

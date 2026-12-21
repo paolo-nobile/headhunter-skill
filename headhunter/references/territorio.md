@@ -34,10 +34,10 @@ Gli script stanno in `<skill>/scripts/`, richiedono Node.js 18 o più recente e 
 **Ticino: è già fatto.** Nel repository della skill ci sono le aziende operative del cantone con settore, attività, sito e pagina "lavora con noi" dove sono stati trovati:
 
 ```
-node territorio_pronto.js ticino --cartella <spazio>
+node preseleziona.js --territorio ticino --settori "Fiduciarie, legale e revisione" --parole "contabil; revision" --luoghi "Mendrisio; Chiasso; Balerna" --cartella <spazio>
 ```
 
-Prende i dati da GitHub (o da `--file <percorso>`, se la rete non c'è) e riempie `censimento.csv` senza toccare ciò che la persona ha già corretto. **Sono fatti, non giudizi:** l'elenco è uguale per tutti e non contiene voti. Se la persona chiede "quali sono le aziende migliori del Ticino", la risposta è che dipende dal suo profilo: passa dalla sezione 3. Un settore con poche pagine trovate non è un settore che non assume: vuol dire che lì la ricerca automatica è arrivata meno.
+Un comando solo: carica le aziende (è `territorio_pronto.js`, che si può lanciare anche da solo), scrive i filtri in `ricerca.json` e mostra le prime 40 in ordine. In `--luoghi` metti tutti i comuni raggiungibili, separati da punto e virgola. Prende i dati da GitHub (o da `--file <percorso>`, se la rete non c'è) e riempie `censimento.csv` senza toccare ciò che la persona ha già corretto. **Sono fatti, non giudizi:** l'elenco è uguale per tutti e non contiene voti. Se la persona chiede "quali sono le aziende migliori del Ticino", la risposta è che dipende dal suo profilo: passa dalla sezione 3. Un settore con poche pagine trovate non è un settore che non assume: vuol dire che lì la ricerca automatica è arrivata meno.
 
 `censimento.js --cantone TI` resta utile una volta al mese, per le aziende nuove e quelle uscite: conserva i siti già trovati.
 
@@ -84,8 +84,8 @@ Mette davanti chi è in linea con il profilo, poi chi dà segni di essere un dat
 
 ## 4. Dalle migliaia alle decine: scegliere e valutare
 
-1. **Leggi la preselezione per settore**, solo nome e comune. Chi legge riconosce marchi, gruppi e grandi datori di lavoro che nessun filtro può riconoscere. Attenzione ai settori assegnati in automatico: la sede europea di un marchio di moda è spesso registrata come "Commercio", un gruppo di ingegneria come "Costruzioni".
-2. **Completa con il web e con `mercato.md`, sezione 2:** i maggiori datori di lavoro, chi ha pubblicato ruoli simili, le notizie. Aggiungi **ciò che il registro non contiene**: amministrazione cantonale e comuni, molte scuole, case anziani comunali ed enti. Per questi ci sono gli elenchi ufficiali del cantone (case anziani, scuole, istituti sociali). Le aziende che mancano si aggiungono a mano in `aziende.json`.
+1. **Leggi la preselezione per settore**, prima solo nome e comune; poi, per ogni nome che proponi alla persona, anche `attivita`. Un nome come "Fondazione per anziani" può essere una casa con cento dipendenti o un fondo che distribuisce contributi. Chi legge riconosce marchi, gruppi e grandi datori di lavoro che nessun filtro può riconoscere. Attenzione ai settori assegnati in automatico: la sede europea di un marchio di moda è spesso registrata come "Commercio", un gruppo di ingegneria come "Costruzioni".
+2. **Completa con il web e con `mercato.md`, sezione 2:** i maggiori datori di lavoro, chi ha pubblicato ruoli simili, le notizie. Aggiungi **ciò che il registro non contiene**: amministrazione cantonale e comuni, molte scuole, case anziani comunali ed enti. In sanità, scuola ed enti pubblici questo passo non si salta: quando serve, `preseleziona.js` lo scrive; gli elenchi ufficiali sono in `paesi/svizzera.md`, sezione 5. Le aziende che mancano si aggiungono a mano in `aziende.json`.
 3. **Verifica che l'azienda sia ancora attiva in zona.**
 4. **Prepara le schede delle scelte** con `node schede.js --aziende "Nome uno; Nome due" --cartella <spazio>`: copia in `aziende.json` nome, luogo, attività, sito e pagina carriere, così la ricerca parte dai voti. I voti li dai tu, per questa persona: non riusare mai quelli dati per un'altra.
 5. **Per ognuna cerca** sito, pagina che elenca i posti, voti dei dipendenti con il numero di recensioni, annunci adatti, notizie. Poi dai i voti secondo `punteggi.md`.

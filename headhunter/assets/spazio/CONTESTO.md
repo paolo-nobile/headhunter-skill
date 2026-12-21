@@ -50,7 +50,6 @@ Fonti: [C] certificato o documento, [F] feedback scritto, [D] dato misurato, [P]
 - <risultato> [ ]
 - **Storia chiave:**
 - **Citazioni utili:**
-- **Da non dichiarare:**
 - **Contesto da non raccontare:**
 
 ### Formazione
@@ -59,7 +58,17 @@ Fonti: [C] certificato o documento, [F] feedback scritto, [D] dato misurato, [P]
 - Avanzato:
 - Buono:
 - Base:
-- **Non dichiarare:**
+
+### Da non dichiarare
+
+Ciò che <Nome> non può sostenere in un colloquio: strumenti solo visti, funzioni mai usate, titoli mai avuti, dati riservati. I generatori di CV e lettere leggono questa tabella e **si fermano** se trovano una di queste parole. `*` alla fine vale per tutte le desinenze; `titolo:` guarda solo i titoli delle esperienze; "insieme" e "salvo" valgono dentro la stessa frase.
+
+| Parole | Solo insieme a | Salvo se c'è | Perché |
+|---|---|---|---|
+| <es. Salesforce, Figma> | | | mai usati |
+| <es. HubSpot> | automazion*, workflow* | | solo dashboard e report |
+| <es. A/B> | condott*, eseguit* | | solo progettati |
+| <es. titolo: Marketing Manager> | | | titolo mai avuto |
 
 ### Lingue
 

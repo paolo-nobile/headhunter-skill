@@ -65,6 +65,12 @@ function tabella(lista, sezione, testa, riga) {
   ].join("\n");
 }
 
+// Le voci che non si applicano escono dal conto: senza questa riga i punti in tabella non tornano con il punteggio
+function totale(x) {
+  const [punti, peso] = ["punti", "peso"].map((k) => x.gruppi.reduce((s, g) => s + g[k], 0));
+  return `| **Totale** |  | ${peso} | ${n1(punti)} | ${n1(punti)} su ${peso} = ${x.prima_dei_tetti} su 100 |`;
+}
+
 function dettaglio(x, titolo) {
   const voto = (c) => (c.na ? "non si applica" : c.nd ? "n.d. (conta 5)" : n1(c.voto) + (c.certezza === "stima" ? " (stima)" : ""));
   return [
@@ -76,6 +82,7 @@ function dettaglio(x, titolo) {
     ...(x.requisiti.length ? ["", ...x.requisiti.map((r) => `- ${r.ignota ? "da chiarire" : r.copertura >= 1 ? "coperto" : r.copertura > 0 ? "in parte" : "**manca**"}: ${cella(r.testo)} (${r.tipo}${r.principale ? ", principale" : ""})${r.prova ? " – " + cella(r.prova) : ""}`)] : []),
     "", "| Criterio | Voto | Peso | Punti | Perché |", "|---|---|---|---|---|",
     ...x.gruppi.flatMap((g) => g.criteri.map((c) => `| ${c.nome} | ${voto(c)} | ${c.peso} | ${c.punti === null ? "–" : n1(c.punti)} | ${cella(c.prova)}${c.fonte ? " " + link("fonte", c.fonte) : ""} |`)),
+    totale(x),
     "",
   ].join("\n");
 }

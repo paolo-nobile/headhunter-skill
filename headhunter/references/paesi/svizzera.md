@@ -56,6 +56,11 @@ jobs.ch e jobup.ch (stesso gruppo; jobup forte in Romandia e Ticino), jobscout24
 
 **Tutte le aziende di un cantone:** il registro di commercio è pubblicato come dato aperto (servizio SPARQL della Confederazione, `https://ld.admin.ch/query`) con nome, scopo, indirizzo e forma giuridica. `scripts/censimento.js` lo scarica per cantone o per comune (`references/territorio.md`). Non contiene né siti né numero di dipendenti, e mancano gli enti non iscritti: amministrazioni cantonali e comunali, molte scuole.
 
+**Elenchi ufficiali per ciò che manca.** In sanità, scuola ed enti pubblici il registro è pieno di buchi: associazioni e strutture comunali spesso non ci sono.
+- **Ticino, sanità:** case per anziani e cure a domicilio degli albi cantonali sono già in `aziende.csv`, ognuna nel suo comune. Usa quelle righe, non i PDF degli albi: letti come testo hanno le colonne sfalsate, e una casa di Bellinzona finisce a Brissago.
+- **Ticino, resto:** concorsi del Cantone e delle scuole cantonali su concorsi.ti.ch; per i comuni, l'albo comunale di ognuno.
+- **Altri cantoni:** cerca l'elenco sul sito del dipartimento della sanità o dell'istruzione, e controlla il comune di ogni struttura prima di proporla.
+
 ## 6. Basi legali utili
 
 - **Termini di disdetta** (art. 335c CO, salvo accordi scritti diversi): un mese nel primo anno di servizio, due mesi dal secondo al nono anno, tre mesi dopo.
