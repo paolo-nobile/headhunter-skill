@@ -217,7 +217,7 @@ function pacchettiAggiornati() {
 }
 
 function privacy() {
-  const male = [], file = cammina(".").filter((f) => f !== "strumenti/.privato"), testuali = file.filter((f) => !/\.(?:pdf|png|jpe?g|docx|xlsx|zip|skill)$/.test(f));
+  const male = [], file = cammina(".").filter((f) => f !== "strumenti/.privato"), testuali = file.filter((f) => !/\.(?:pdf|png|jpe?g|mp4|docx|xlsx|zip|skill)$/.test(f));
   const testi = [...testuali.map((f) => [f, leggi(f)]), ...require("./crea_pacchetti").pacchetti()["headhunter-chatgpt.zip"].map(([f, d]) => [`headhunter-chatgpt.zip > ${f}`, d.toString()])];
   const generici = [["un numero di telefono", /(?:\+41|\b0041)[\s\d]{9,}|\b0(?:7[5-9]|91)[ ]?\d{3}[ ]?\d{2}[ ]?\d{2}\b/g], ["un indirizzo email", /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g], ["una cartella del computer", /[A-Z]:[\\/]+Users[\\/]+\w+|(?<![\w.\/-])\/(?:home|Users)\/(?!<)\w+/g]];
   const inventato = /@(?:[\w-]+\.)*(?:example\.(?:com|org|ch)|esempio\.ch)$|noreply|^[+\d\s]*(?:00\s?){3,}$/;
@@ -236,7 +236,7 @@ function privacy() {
     }
   }
   for (const [f, t] of testi) for (const x of privati) if (t.includes(x)) male.push(`${f}: contiene un dato personale (${x.slice(0, 3)}…)`);
-  return { male, detto: `${testi.length} testi, ${privati.size} dati personali cercati (non si leggono ${file.length - testuali.length} file tra PDF, immagini e pacchetti)` };
+  return { male, detto: `${testi.length} testi, ${privati.size} dati personali cercati (non si leggono ${file.length - testuali.length} file tra PDF, immagini, video e pacchetti)` };
 }
 
 async function esegui({ pacchetti = true } = {}) {

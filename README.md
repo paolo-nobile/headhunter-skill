@@ -3,6 +3,8 @@
 **EN** · An AI skill (Claude Code, Claude apps, ChatGPT desktop, Codex, and a [version for ChatGPT in the browser](chatgpt/README.md)) that runs a job search the way a top executive-search consultant would, working *for the candidate*: assessment, achievement mining, positioning, local company mapping with 1–100 scores, tailored CVs and an automated job-ad scan.
 **IT** · Una skill per Claude e ChatGPT che conduce una ricerca di lavoro come un headhunter di alto livello che lavora *per il candidato*.
 
+**▶ [Come si usa, in 39 secondi](esempi/come-si-usa.mp4)** · *How it works, in 39 seconds (video in Italian, invented data)*
+
 **Cerchi lavoro in Ticino?** L'elenco delle aziende è già pronto, con le pagine "lavora con noi" divise per settore: **[Aziende del Canton Ticino](dati/ticino/README.md)**. Si può usare anche senza AI.
 
 > The skill is written in Italian and talks to each person in their own language. Swiss rules (work certificates, unemployment office, salaries, notice periods) are included; other countries can be added as one file.
@@ -125,7 +127,8 @@ chatgpt/                     guide and instructions for ChatGPT
 dati/ticino/                 companies of Canton Ticino: aziende.csv and a readable page
 strumenti/                   for maintainers: `node strumenti/controlla.js` runs every check (scores in Node.js and
                              Python, document block, links, privacy, packages); `crea_pacchetti.js` builds the
-                             packages only if they pass, and GitHub reruns them on every push
+                             packages only if they pass, and GitHub reruns them on every push;
+                             `video/` holds the sources of the how-to video (`node strumenti/video/crea.js`)
 ```
 
 ## Author
