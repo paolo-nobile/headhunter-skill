@@ -3,7 +3,7 @@
 **EN** · An AI skill (Claude Code, Claude apps, ChatGPT desktop, Codex, and a [version for ChatGPT in the browser](chatgpt/README.md)) that runs a job search the way a top executive-search consultant would, working *for the candidate*: assessment, achievement mining, positioning, local company mapping with 1–100 scores, tailored CVs and an automated job-ad scan.
 **IT** · Una skill per Claude e ChatGPT che conduce una ricerca di lavoro come un headhunter di alto livello che lavora *per il candidato*.
 
-**▶ [Come si usa, in 39 secondi](esempi/come-si-usa.mp4)** · *How it works, in 39 seconds (video in Italian, invented data)*
+**▶ [Come si usa, in 39 secondi](https://cdn.jsdelivr.net/gh/paolo-nobile/headhunter-skill@main/esempi/come-si-usa.mp4)** · *How it works, in 39 seconds (video in Italian, invented data)*
 
 **Cerchi lavoro in Ticino?** L'elenco delle aziende è già pronto, con le pagine "lavora con noi" divise per settore: **[Aziende del Canton Ticino](dati/ticino/README.md)**. Si può usare anche senza AI.
 
