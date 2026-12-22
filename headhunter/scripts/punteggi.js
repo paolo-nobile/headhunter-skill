@@ -1,19 +1,20 @@
 // Calcola i punteggi da 1 a 100 di aziende e annunci e crea le due viste.
 // Uso: node punteggi.js [--cartella <spazio di lavoro>]
-// Legge  ricerche/dati/{criteri,aziende,annunci}.json e censimento.csv o siti.csv (se ci sono)
+// Legge  ricerche/dati/{criteri,aziende,annunci}.json e, se ci sono, censimento.csv o siti.csv e distanze.json (per lo slider dei minuti di viaggio)
 // Scrive ricerche/Cruscotto.html (da aprire nel browser) e ricerche/Classifica.md (per le sessioni e per Git)
 const fs = require("fs");
 const path = require("path");
 const { argomenti, leggiCensimento, leggiJson, normale, oggi, salvaSiti } = require("./lib/comune");
 const { controllaCriteri, valuta } = require("./lib/calcolo");
 const cruscotto = require("./lib/cruscotto");
+const { conMinuti, misuratore } = require("./lib/luoghi");
 
 const a = argomenti();
 const spazio = path.resolve(a.cartella || ".");
 const base = path.join(spazio, "ricerche");
 const dati = path.join(base, "dati");
 
-let criteri, aziende, annunci;
+let criteri, aziende, annunci, distanze;
 try {
   // Senza criteri propri si parte da quelli predefiniti, copiati nello spazio: così la persona può cambiarne i pesi
   const mio = path.join(dati, "criteri.json"), base0 = path.join(__dirname, "..", "assets", "spazio", "ricerche", "dati", "criteri.json");
@@ -23,6 +24,7 @@ try {
   const lista = (nome) => { const x = leggiJson(path.join(dati, nome + ".json"), []); return Array.isArray(x) ? x : x[nome] || []; };
   aziende = lista("aziende");
   annunci = lista("annunci");
+  distanze = leggiJson(path.join(dati, "distanze.json"), null);
 } catch (e) {
   console.error("Dati non leggibili: " + e.message);
   process.exit(1);
@@ -33,6 +35,9 @@ const az = aziende.map((x) => valuta(x, criteri.aziende));
 const mappa = new Map(az.flatMap((x) => [x.nome, ...(x.altri_nomi || [])].map((n) => [normale(n), x])));
 const an = annunci.map((x) => valuta(x, criteri.annunci, { aziende: mappa })).sort(perPunteggio);
 az.sort(perPunteggio);
+// I minuti di viaggio filtrano e ordinano, ma non toccano il punteggio: quanto pesa la sede lo dice già il suo criterio
+const misura = misuratore(distanze);
+if (misura) for (const x of [...az, ...an]) x.minuti = misura(x.luogo);
 
 const { righe: censimento, completo } = leggiCensimento(dati);
 if (completo) salvaSiti(dati, censimento);
@@ -53,6 +58,7 @@ for (const x of an) {
 // ---------- Classifica.md ----------
 const scala = (s) => (s.livelli ? ["Come leggerli: " + s.livelli.map((l, i) => `**${Math.max(1, l.da)}–${i ? s.livelli[i - 1].da - 1 : 100}** ${l.nome.toLowerCase()}`).join(" · ") + `. ${s.livelli_nota || ""}`, ""] : []);
 const n1 = (x) => (Math.round(x * 10) / 10).toString().replace(".", ",");
+const luogo = (x) => cella(conMinuti(x.luogo, x.minuti));
 const cella = (s) => String(s ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
 const link = (t, u) => (/^https?:\/\//.test(u || "") ? `[${cella(t)}](${u})` : cella(t));
 
@@ -91,9 +97,9 @@ const md = [
   `# Classifica – ${oggi()}`, "",
   "File generato da `punteggi.js`: non modificarlo a mano. I voti stanno in `ricerche/dati/`, i pesi in `ricerche/dati/criteri.json`. Tra parentesi l'intervallo in cui può muoversi il punteggio, vista la parte stimata o mancante.", "",
   `## Annunci (${an.length})`, "", ...scala(criteri.annunci),
-  an.length ? tabella(an, criteri.annunci, ["Ruolo", "Azienda", "Luogo", "Stato"], (x) => [link(x.titolo, x.link), cella(x.azienda), cella(x.luogo), cella(x.stato)]) : "Nessun annuncio valutato.", "",
+  an.length ? tabella(an, criteri.annunci, ["Ruolo", "Azienda", "Luogo", "Stato"], (x) => [link(x.titolo, x.link), cella(x.azienda), luogo(x), cella(x.stato)]) : "Nessun annuncio valutato.", "",
   `## Aziende (${az.length})`, "", ...scala(criteri.aziende),
-  az.length ? tabella(az, criteri.aziende, ["Azienda", "Luogo", "Carriere"], (x) => [link(x.nome, x.sito), cella(x.luogo), x.carriere ? link("pagina", x.carriere) : "–"]) : "Nessuna azienda valutata.", "",
+  az.length ? tabella(az, criteri.aziende, ["Azienda", "Luogo", "Carriere"], (x) => [link(x.nome, x.sito), luogo(x), x.carriere ? link("pagina", x.carriere) : "–"]) : "Nessuna azienda valutata.", "",
   "---", "", "# Dettaglio dei voti", "",
   "## Annunci", "", ...an.map((x) => dettaglio(x, `${x.titolo}, ${x.azienda}`)),
   "## Aziende", "", ...az.map((x) => dettaglio(x, x.nome)),
@@ -101,7 +107,7 @@ const md = [
 
 fs.mkdirSync(base, { recursive: true });
 fs.writeFileSync(path.join(base, "Classifica.md"), md);
-fs.writeFileSync(path.join(base, "Cruscotto.html"), cruscotto({ az, an, censimento, completo, criteri, data: oggi() }));
+fs.writeFileSync(path.join(base, "Cruscotto.html"), cruscotto({ az, an, censimento, completo, criteri, data: oggi(), distanze: misura && distanze, misura }));
 
 // ---------- riepilogo ----------
 for (const w of [...an, ...az].flatMap((x) => x.avvisi)) console.warn("Attenzione: " + w);

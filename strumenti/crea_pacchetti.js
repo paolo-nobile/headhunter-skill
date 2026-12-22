@@ -85,6 +85,7 @@ Le guide sono scritte per uno spazio di lavoro su computer con Node.js. Qui:
 |---|---|
 | \`node punteggi.js\` | \`python headhunter.py punteggi\` (stessi conti, stessi punteggi) |
 | \`node preseleziona.js\`, censimento, territorio pronto | \`python headhunter.py preseleziona\` su \`aziende_ticino.csv\` |
+| \`distanze.js\` e slider dei minuti nel cruscotto | non ci sono: qui il servizio dei tempi non si raggiunge. Chiedi quali comuni sono raggiungibili e scrivili in \`luoghi\` di \`ricerca.json\` |
 | \`node build.js\`, \`node letter.js\` | \`python headhunter.py cv file.json\`, \`python headhunter.py lettera file.json\` |
 | cambiare i pesi in \`criteri.json\` | \`python headhunter.py criteri\` crea il file, poi si modifica |
 | bottoni del cruscotto ("Prepara CV e lettera", "Copia la richiesta") | non ci sono: si chiede in chat |

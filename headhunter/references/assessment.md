@@ -50,7 +50,7 @@ Questi decidono cosa è accettabile. Chiedili presto, con delicatezza ma senza g
 - **Stato:** occupata, in disdetta (fino a quando?), disoccupata (da quando?), studente, rientro dopo una pausa.
 - **Obblighi della disoccupazione:** numero di candidature al mese, moduli, scadenze per comunicare gli esiti dei posti assegnati.
 - **Soldi:** minimo mensile per vivere; cifra con cui si sta tranquilli; obiettivo. Storico degli stipendi (ultimi 2-3). Per ogni cifra chiedi se è **netta o lorda**, su **12 o 13 mensilità**, a quale **percentuale** di impiego, e se include assegni o bonus. Poi convertile tutte in **lordo annuo al 100%**, la misura degli annunci e dei calcolatori, dichiarando le ipotesi (le detrazioni del paese sono nel file `paesi/`). Calcola la soglia per trasferirsi: affitto e costi aggiuntivi nella nuova città, quindi lo stipendio lordo minimo che lo rende sensato.
-- **Mobilità:** pendolarismo massimo, auto, disponibilità a trasferirsi, remoto o ibrido.
+- **Mobilità:** comune in cui abita (non l'indirizzo), minuti di viaggio che accetta al massimo, auto, disponibilità a trasferirsi, remoto o ibrido.
 - **Tempo:** percentuale di impiego, data di inizio possibile, formazione in corso (sere, giorni).
 - **Lingue:** livello onesto per ogni lingua (scala QCER), con esempi d'uso reale.
 - **Permessi e nazionalità**, dove contano.

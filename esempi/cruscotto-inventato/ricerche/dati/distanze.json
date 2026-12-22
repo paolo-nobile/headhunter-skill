@@ -1,0 +1,13 @@
+{
+  "da": "Losanna",
+  "minuti": 45,
+  "fonte": "auto",
+  "calcolato_il": "2026-12-22",
+  "cap": {},
+  "luoghi": {
+    "lausanne": 4,
+    "morges": 12,
+    "vevey": 24
+  },
+  "comuni": []
+}

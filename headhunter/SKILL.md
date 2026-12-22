@@ -99,7 +99,8 @@ Se la cartella è un repository git, fai un commit a ogni passo concluso, con un
 |---|---|
 | `scripts/punteggi.js` | calcola i punteggi e crea il cruscotto |
 | `scripts/territorio_pronto.js` | carica le aziende di una regione già censita, con siti e pagine carriere (oggi: `ticino`) |
-| `scripts/censimento.js` | tutte le aziende di un cantone svizzero, dal registro di commercio |
+| `scripts/distanze.js` | i minuti di viaggio da dove abita la persona a ogni comune svizzero: accende lo slider del cruscotto |
+| `scripts/censimento.js` | tutte le aziende di uno o più cantoni svizzeri, o di tutti i comuni entro quei minuti, dal registro di commercio |
 | `scripts/preseleziona.js` | mette le aziende nell'ordine che dice l'assessment e toglie ciò che è chiaramente fuori |
 | `scripts/schede.js` | prepara in `aziende.json` le schede delle aziende scelte, senza voti |
 | `scripts/trova_carriere.js` | per ogni azienda del censimento, sito e pagina "lavora con noi" |

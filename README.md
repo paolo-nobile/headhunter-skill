@@ -37,6 +37,8 @@ Companies and job ads get a score from 1 to 100, and every score opens into the 
 
 ### Every company in the region, not just the famous ones
 
+The region is measured in minutes, not in borders: say which town you live in, and a **travel slider** in the dashboard hides everything that is too far by car.
+
 For Switzerland, one command downloads all the companies of a canton from the open commercial register, a second one removes the obviously irrelevant ones, then Claude researches and scores the ones that matter (in parallel, if you want), a script looks for the other websites and careers pages, and another reads those pages at every scan and reports **only what is new**. **Ticino is already done:** [the operating companies of the canton](dati/ticino/README.md) with sector, activity, website and careers page, free to use. The list holds facts, not ratings, and is the same for everyone; the order and the scores come from each person's own assessment. No dependencies, public pages only, `robots.txt` respected, and a steady pace that a home connection can take. For other countries the guide explains which open registers to look for.
 
 ### What makes it different
@@ -85,6 +87,7 @@ Sette fasi, ognuna con la sua guida: intake e assessment in stile executive sear
 - **Un punteggio da 1 a 100** per ogni azienda e per ogni annuncio, che si apre nei singoli voti: criterio, peso, prova, fonte. I criteri sono quelli di recruiter, Glassdoor, kununu e headhunter; i pesi sono una scelta dichiarata di questo progetto e si cambiano in un file.
 - **Claude dà i voti, il codice fa i conti.** Un dato mancante allarga l'intervallo invece di essere inventato, e un requisito obbligatorio scoperto mette un tetto al totale: se è quello principale, l'annuncio si scarta.
 - **Tutte le aziende del territorio:** in Svizzera il censimento parte dal registro di commercio. Un prefiltro toglie quelle chiaramente fuori, Claude valuta quelle che contano e uno script cerca sito e pagina "lavora con noi" delle altre.
+- **Quanto sei disposto a viaggiare?** Dici il comune in cui abiti e nel cruscotto muovi uno slider in minuti d'auto: aziende e annunci troppo lontani spariscono. Il censimento segue i minuti, non i confini cantonali: da Berna arriva anche a Friburgo e Soletta.
 - **Il Ticino è già pronto:** [`dati/ticino/`](dati/ticino/README.md). Sono dati uguali per tutti, senza voti: l'ordine delle aziende e i punteggi nascono dall'assessment di ogni persona.
 - **Il giro degli annunci passa anche da lì,** non solo dai portali, e segnala solo le novità.
 
@@ -116,7 +119,8 @@ headhunter/
 │   ├── crea_spazio.js       creates a workspace without overwriting anything
 │   ├── punteggi.js          computes the scores, writes the dashboard
 │   ├── territorio_pronto.js loads a ready-made region (Ticino)
-│   ├── censimento.js        all companies of a Swiss canton, from the open register
+│   ├── distanze.js          driving minutes from home to every Swiss municipality, for the dashboard slider
+│   ├── censimento.js        all companies of Swiss cantons, or within those minutes, from the open register
 │   ├── preseleziona.js      orders them by the person's assessment, drops the irrelevant ones
 │   ├── schede.js            starts the cards of the chosen companies, without votes
 │   ├── trova_carriere.js    finds their websites and careers pages

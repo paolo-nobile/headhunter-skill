@@ -19,6 +19,7 @@ Perché: molte aziende medie pubblicano solo sul proprio sito. Chi guarda soltan
 ## 1. Il percorso in cinque passi
 
 ```
+distanze.js           ->  distanze.json      i minuti da casa a ogni comune, per scegliere la zona e per lo slider (secondi)
 territorio_pronto.js  ->  censimento.csv     le regioni già fatte, con siti e pagine carriere (secondi)
   o censimento.js     ->  censimento.csv     tutte le aziende, cosa fanno, dove sono (secondi)
 preseleziona.js       ->  preselezione.csv   le stesse aziende, nell'ordine che dice l'assessment (secondi)
@@ -41,6 +42,22 @@ Un comando solo: carica le aziende (è `territorio_pronto.js`, che si può lanci
 
 `censimento.js --cantone TI` resta utile una volta al mese, per le aziende nuove e quelle uscite: conserva i siti già trovati.
 
+**Prima la zona: minuti, non cantoni.** Chi abita a Berna può lavorare anche a Friburgo o a Soletta, e un censimento del solo cantone non li mostrerebbe. Chiedi due cose, se non sono già in `CONTESTO.md`: in che comune abita (basta quello, mai l'indirizzo) e quanti minuti in auto è disposta a fare **al massimo**.
+
+```
+node distanze.js --da "Berna" --minuti 45 --cartella <spazio>
+node censimento.js --distanza --cartella <spazio>
+```
+
+Il primo comando calcola i minuti verso ogni comune svizzero, dice quali cantoni sono a portata e scrive i comuni raggiungibili in `luoghi` di `ricerca.json` (se la persona ne ha già scelti di suoi, non li tocca). Il secondo scarica le aziende di quei comuni, in tutti i cantoni. Nella prova da Berna: 5 cantoni, 373 comuni e circa 98'000 iscrizioni, in meno di un minuto. In Ticino usa il territorio già pronto e lancia solo `distanze.js`.
+
+Da quel momento nel cruscotto c'è lo **slider**: la persona lo muove e annunci, aziende e numeri del territorio troppo lontani spariscono; si può anche ordinare per distanza. Da dire alla persona:
+- i tempi sono **in auto e senza traffico**. I mezzi pubblici non sono calcolati: per i posti che contano, controlla l'orario;
+- lo slider **filtra, non cambia i punteggi**: quanto pesa la sede lo dice il suo criterio, e i minuti sono la prova da citare;
+- un luogo che non si riconosce con certezza (da remoto, oltre confine, un nome che esiste in più cantoni) **resta sempre visibile**. In `luogo` scrivi il comune, e "Buchs SG" invece di "Buchs";
+- chi abita oltre confine aggiunge le coordinate del suo comune: `--da "Como" --coordinate "45.81,9.08"`. Le aziende censite restano quelle svizzere;
+- se il servizio dei tempi non risponde, lo script usa una stima dalla linea d'aria e il cruscotto lo scrive: rilancialo più tardi.
+
 **Tutta la Svizzera** (dati aperti del registro di commercio, circa 800'000 iscrizioni):
 
 ```
@@ -62,7 +79,7 @@ Cercare sul web ogni iscritto sarebbe lento e inutile, e un ordine uguale per tu
 |---|---|---|
 | `settori_preferiti` | direzione principale e seconda strada, esperienza di settore. Usa i nomi della colonna `settore`, scritti uguali | "Sanità e sociale" |
 | `parole_attivita` | posizionamento e competenze rare, come **inizi di parola** che un'azienda scriverebbe nel proprio scopo: "anzian" trova anziani e anziane | "cure", "anzian", "clinic" |
-| `luoghi` | area di pendolarismo: comuni e città, scritti come nella colonna `comune` (le frazioni stanno sotto il loro comune: Giubiasco è Bellinzona) | "Locarno", "Muralto", "Losone" |
+| `luoghi` | area di pendolarismo: comuni e città, scritti come nella colonna `comune` (le frazioni stanno sotto il loro comune: Giubiasco è Bellinzona). Li scrive `distanze.js`, se il campo è vuoto | "Locarno", "Muralto", "Losone" |
 | `solo_luoghi` | `true` se la distanza è un vincolo duro: restano solo quei comuni. Altrimenti la zona dà solo qualche punto in più | `true` |
 | `settori_esclusi` | "da evitare" e vincoli etici o di salute | "Moda, lusso e gioielli" |
 | `aziende_segnalate` | rete della persona, aziende che ha già in mente | |

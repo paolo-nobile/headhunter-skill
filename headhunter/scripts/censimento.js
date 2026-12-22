@@ -1,11 +1,13 @@
 // Censimento delle aziende di un territorio dal registro di commercio ufficiale (Svizzera, dati aperti).
 // Uso: node censimento.js --cantone TI [--comuni "Lugano,Manno"] [--cartella <spazio di lavoro>]
+//      node censimento.js --cantone BE,FR,SO            più cantoni insieme
+//      node censimento.js --distanza [60]               tutti i comuni entro quei minuti, in qualunque cantone (prima: distanze.js)
 // Scrive ricerche/dati/censimento.csv con TUTTE le aziende iscritte. Se il file esiste già, conserva
 // siti, pagine carriere e note, aggiunge le aziende nuove e segna quelle uscite dal registro.
 // Per un altro paese vedi references/territorio.md: basta produrre un CSV con le stesse colonne.
 const fs = require("fs");
 const path = require("path");
-const { COLONNE_CENSIMENTO, argomenti, attendi, inParallelo, leggiCensimento, leggiCsvTesto, normale, oggi, salvaSiti, scarica, scriviCsv } = require("./lib/comune");
+const { COLONNE_CENSIMENTO, argomenti, attendi, inParallelo, leggiCensimento, leggiCsvTesto, leggiJson, normale, oggi, salvaSiti, scarica, scriviCsv } = require("./lib/comune");
 const { settore } = require("./lib/settori");
 
 const ENDPOINT = "https://ld.admin.ch/query";
@@ -40,18 +42,27 @@ function tipo(nome, forma, scopo, via) {
 
 (async () => {
   const a = argomenti();
-  const sigla = String(a.cantone || "").toUpperCase();
-  if (!CANTONI[sigla]) { console.error("Indica il cantone, es.: node censimento.js --cantone TI"); process.exit(1); }
-  const file = path.join(path.resolve(a.cartella || "."), "ricerche", "dati", "censimento.csv");
+  const file = path.join(path.resolve(a.cartella || "."), "ricerche", "dati", "censimento.csv"), fileDistanze = path.join(path.dirname(file), "distanze.json");
+  let sigle = String(a.cantone || "").toUpperCase().split(/[,; ]+/).filter(Boolean), limite = 0, vicini;
+  const distanze = a.distanza ? leggiJson(fileDistanze, null) : null;
+  if (a.distanza) {
+    if (!distanze) { console.error('Prima servono i tempi di viaggio: node distanze.js --da "<comune>" --minuti 45'); process.exit(1); }
+    limite = Math.round(a.distanza === true ? distanze.minuti : +a.distanza);
+    if (!(limite > 0)) { console.error("Indica i minuti, es.: --distanza 60"); process.exit(1); }
+    const dentro = distanze.comuni.filter((c) => c.minuti <= limite && (!sigle.length || sigle.includes(c.cantone)));
+    vicini = new Set(dentro.map((c) => normale(c.nome)));
+    sigle = [...new Set(dentro.map((c) => c.cantone))].filter((s) => CANTONI[s]);
+  }
+  if (!sigle.length || sigle.some((s) => !CANTONI[s])) { console.error(a.distanza ? `Nessun comune entro ${limite} minuti.` : "Indica il cantone, es.: node censimento.js --cantone TI"); process.exit(1); }
 
-  const comuni = await sparql(`PREFIX schema: <http://schema.org/>
+  const comuni = (await Promise.all(sigle.map((sigla) => sparql(`PREFIX schema: <http://schema.org/>
 SELECT ?m ?n (COUNT(?c) AS ?tot) WHERE { ?m a <https://schema.ld.admin.ch/PoliticalMunicipality> ; schema:containedInPlace <https://ld.admin.ch/canton/${CANTONI[sigla]}> ; schema:name ?n .
-GRAPH <https://lindas.admin.ch/foj/zefix> { ?c <https://schema.ld.admin.ch/municipality> ?m } } GROUP BY ?m ?n ORDER BY DESC(?tot)`);
+GRAPH <https://lindas.admin.ch/foj/zefix> { ?c <https://schema.ld.admin.ch/municipality> ?m } } GROUP BY ?m ?n ORDER BY DESC(?tot)`)))).flat();
   const voluti = a.comuni ? String(a.comuni).split(",").map(normale) : null;
-  const scelti = voluti ? comuni.filter((c) => voluti.includes(normale(c.n))) : comuni;
+  const scelti = comuni.filter((c) => (!voluti || voluti.includes(normale(c.n))) && (!vicini || vicini.has(normale(c.n))));
   if (voluti && scelti.length < voluti.length) console.warn("Comuni non trovati: " + voluti.filter((v) => !comuni.some((c) => normale(c.n) === v)).join(", "));
   const attese = scelti.reduce((s, c) => s + +c.tot, 0);
-  console.log(`${sigla}: ${scelti.length} comuni, ${attese} aziende iscritte. Scarico...`);
+  console.log(`${sigle.join(", ")}: ${scelti.length} comuni${limite ? ` entro ${limite} minuti da ${distanze.da}` : ""}, ${attese} aziende iscritte. Scarico...`);
 
   // Lotti da circa 2500 aziende; i comuni grandi si dividono per forma giuridica
   const lotti = [];
@@ -103,6 +114,7 @@ FILTER(CONTAINS(STR(?id), "/UID/")) OPTIONAL { ?c schema:description ?scopo } OP
   const righe = [...trovate.values()].sort((x, y) => x.comune.localeCompare(y.comune) || x.nome.localeCompare(y.nome));
   scriviCsv(file, righe, COLONNE_CENSIMENTO);
   salvaSiti(path.dirname(file), righe);
+  if (limite && !a.cantone && !voluti) fs.writeFileSync(fileDistanze, JSON.stringify({ ...distanze, censimento_fino_a: Math.max(limite, distanze.censimento_fino_a || 0) }) + "\n"); // così lo slider dice fin dove arriva l'elenco
 
   const conta = (campo, filtro = () => true) => Object.entries(righe.filter(filtro).reduce((o, r) => ((o[r[campo]] = (o[r[campo]] || 0) + 1), o), {})).sort((x, y) => y[1] - x[1]);
   console.log(`Scritte ${righe.length} aziende in ${file} (${prima.completo ? `${nuove} nuove, ` : ""}${uscite} uscite dal registro).`);

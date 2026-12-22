@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const { argomenti, entro, imposta, inParallelo, leggiCensimento, leggiJson, normale, oggi, permesso, scriviJson } = require("./lib/comune");
 const { leggiCarriere, sistema } = require("./lib/carriere");
+const { ALTRI_NOMI } = require("./lib/luoghi");
 
 // Città che, se compaiono nel titolo, dicono che il posto è altrove (salvo che siano tra i "luoghi" cercati)
 const ALTROVE = ["zurich", "zuerich", "zurigo", "bern", "berna", "berne", "basel", "basilea", "bale", "genf", "geneva", "geneve", "ginevra", "lausanne", "losanna", "luzern", "lucerna", "st gallen", "san gallo", "winterthur", "zug", "zugo", "chur", "coira", "fribourg", "friburgo", "neuchatel", "milano", "milan", "roma", "torino", "paris", "parigi", "london", "londra", "berlin", "berlino", "munchen", "monaco di baviera", "frankfurt", "madrid", "barcelona", "barcellona", "amsterdam", "vienna", "wien", "singapore", "dubai", "new york", "hong kong", "shanghai", "tokyo"];
@@ -24,7 +25,11 @@ async function principale() {
   const censimento = leggiCensimento(dati).righe;
   const ruoli = elenco(filtri.parole_ruolo), escluse = elenco(filtri.parole_escluse), settoriEsclusi = elenco(filtri.settori_esclusi);
   const comuni = censimento.map((r) => normale(r.comune.replace(/\s*\(.*$/, "")));
-  const luoghi = [...new Set([...elenco(filtri.luoghi), ...comuni])].filter((l) => l.length > 2);
+  const scelti = new Set([...elenco(filtri.luoghi), ...comuni]);
+  // Chi cerca a Bern vuole anche gli annunci che scrivono Berna o Berne
+  const citta = new Set(Object.entries(ALTRI_NOMI).filter((x) => x.some((n) => scelti.has(n))).map(([, vero]) => vero));
+  for (const [altro, vero] of Object.entries(ALTRI_NOMI)) if (citta.has(vero)) scelti.add(altro).add(vero);
+  const luoghi = [...scelti].filter((l) => l.length > 2);
   const altrove = [...ALTROVE, ...elenco(filtri.luoghi_esclusi)].filter((c) => !luoghi.includes(c));
   if (!ruoli.length) console.warn('Attenzione: parole_ruolo è vuoto in ricerca.json, quindi nessun annuncio risulterà "in linea".');
 

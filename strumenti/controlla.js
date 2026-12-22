@@ -13,6 +13,7 @@ const { leggiCsv, leggiJson, normale } = require("../headhunter/scripts/lib/comu
 const { valuta } = require("../headhunter/scripts/lib/calcolo");
 const { SETTORI } = require("../headhunter/scripts/lib/settori");
 const { FALSO } = require("../headhunter/scripts/lib/carriere");
+const { misuratore, tabelle } = require("../headhunter/scripts/lib/luoghi");
 const { leggiRegole, problemi } = require("../headhunter/assets/spazio/cv/controllo");
 
 const radice = path.join(__dirname, ".."), qui = (...p) => path.join(radice, ...p);
@@ -149,6 +150,33 @@ function esempio() {
   });
 }
 
+// Lo slider può nascondere solo ciò che è lontano di sicuro. Qui niente rete: località e minuti inventati.
+function distanze() {
+  const male = [], t = tabelle([["Bern", "3011", "Bern", "BE", 5], ["Fribourg", "1700", "Fribourg", "FR", 30], ["Biel/Bienne", "2502", "Biel/Bienne", "BE", 37], ["Zürich", "8001", "Zürich", "ZH", 90], ["Giubiasco", "6512", "Bellinzona", "TI", 160], ["Bellinzona", "6500", "Bellinzona", "TI", 155],
+    ["Buchs AG", "5033", "Buchs (AG)", "AG", 60], ["Buchs SG", "9470", "Buchs (SG)", "SG", 120], ["Wald", "3086", "Wald (BE)", "BE", 20], ["Wald", "8636", "Wald (ZH)", "ZH", 100]].map(([nome, cap, comune, cantone, minuti]) => ({ nome, cap, comune, cantone, minuti })));
+  const minuti = misuratore(t);
+  for (const [luogo, atteso] of [["Berna", 5], ["Bern, Svizzera", 5], ["Stadt Bern", 5], ["3011 Bern", 5], ["Friburgo", 30], ["Bienne", 37], ["Biel/Bienne", 37], ["Zurigo o Berna", 5], ["Zürich", 90], ["Zurigo ZH", 90], ["Giubiasco", 160], ["Buchs SG", 120], ["Buchs (AG)", 60],
+    ["Buchs", null], ["Wald", null], ["Zurigo o remoto", null], ["Berna o da concordare", null], ["Como", null], ["Svizzera", null], ["", null], [undefined, null]]) if (minuti(luogo) !== atteso) male.push(`"${luogo}": ${minuti(luogo)} minuti invece di ${atteso}`);
+  if (misuratore(null) !== null || minuti("Bern", "8001") !== 90) male.push("senza distanze.json non si misura niente, e il codice postale vince sul nome");
+  return provvisoria(async (d) => {
+    const dati = path.join(d, "ricerche", "dati"), mette = (f, x) => fs.writeFileSync(path.join(dati, f), typeof x === "string" ? x : JSON.stringify(x));
+    fs.mkdirSync(dati, { recursive: true });
+    mette("aziende.json", [["Vicina", "Berna"], ["Lontana", "Zurigo"], ["Ignota", "Buchs"]].map(([nome, luogo]) => ({ nome, luogo, voti: {} })));
+    mette("siti.csv", "uid;nome;comune;settore;tipo;sito;stato_sito;carriere\nA;Uno;Bern;Altro;operativa;https://example.com;confermato;https://example.com/jobs\nB;Due;Zürich;Altro;operativa;;;\n");
+    const crea = async () => { const r = await lancia(process.execPath, [qui("headhunter/scripts/punteggi.js"), "--cartella", d]); if (!r.ok) throw new Error(r.testo); return fs.readFileSync(path.join(d, "ricerche", "Cruscotto.html"), "utf8"); };
+    if (/id="viaggio"|<details[^>]*data-min|per distanza/.test(await crea())) male.push("lo slider compare anche senza distanze.json");
+    mette("distanze.json", { da: "Berna", minuti: 45, fonte: "auto", ...t });
+    const pagina = await crea(), min = (n) => new RegExp(`<details[^>]*data-nome="${n}"`).exec(pagina)[0].match(/data-min="(\d+)"/)?.[1];
+    if (!uguali([min("vicina"), min("lontana"), min("ignota") ?? "sempre visibile"], ["5", "90", "sempre visibile"])) male.push(`minuti sulle schede: ${[min("vicina"), min("lontana"), min("ignota")]}`);
+    if (!/id="viaggio"[^>]*value="45"/.test(pagina)) male.push("lo slider manca o non parte dai minuti detti dalla persona");
+    const fasce = JSON.parse(/data-fasce="([^"]*)"/.exec(pagina)[1].replace(/&quot;/g, '"'));
+    if (!uguali([fasce.settori[0][0][1], fasce.settori[0][0][18], fasce.settori[0][3][1]], [1, 1, 1])) male.push("i numeri del territorio non sono divisi per distanza");
+    const senza = await lancia(process.execPath, [qui("headhunter/scripts/censimento.js"), "--distanza", "--cartella", path.join(d, "altro")]);
+    if (senza.ok || !senza.testo.includes("distanze.js")) male.push("censimento.js --distanza deve fermarsi se mancano i tempi di viaggio");
+    return { male, detto: "luoghi riconosciuti in più lingue; ciò che non si riconosce resta visibile" };
+  });
+}
+
 function dati() {
   const righe = leggiCsv(qui("dati/ticino/aziende.csv")), male = [], visti = new Set(), readme = leggi("dati/ticino/README.md");
   const colonne = ["uid", "nome", "forma", "comune", "settore", "attivita", "indizi", "sito", "stato_sito", "carriere", "stato_carriere", "controllato_il"];
@@ -240,7 +268,7 @@ function privacy() {
 }
 
 async function esegui({ pacchetti = true } = {}) {
-  const prove = [["Sintassi", sintassi], ["Calcoli", calcoli], ["Blocco di CV e lettere", documenti], ["Ordine delle aziende", ordine], ["Esempio pubblicato", esempio], ["Dati del Ticino", dati], ["Link", link], ["Guide e casi di prova", guide], ["Dati personali", privacy], ...(pacchetti ? [["Pacchetti", pacchettiAggiornati]] : [])];
+  const prove = [["Sintassi", sintassi], ["Calcoli", calcoli], ["Blocco di CV e lettere", documenti], ["Ordine delle aziende", ordine], ["Esempio pubblicato", esempio], ["Distanze", distanze], ["Dati del Ticino", dati], ["Link", link], ["Guide e casi di prova", guide], ["Dati personali", privacy], ...(pacchetti ? [["Pacchetti", pacchettiAggiornati]] : [])];
   risposte = undefined;
   let falliti = 0;
   const esiti = await Promise.all(prove.map(async ([nome, prova]) => {

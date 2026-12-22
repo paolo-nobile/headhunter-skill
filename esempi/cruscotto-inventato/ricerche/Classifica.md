@@ -1,4 +1,4 @@
-# Classifica – 2026-12-21
+# Classifica – 2026-12-22
 
 File generato da `punteggi.js`: non modificarlo a mano. I voti stanno in `ricerche/dati/`, i pesi in `ricerche/dati/criteri.json`. Tra parentesi l'intervallo in cui può muoversi il punteggio, vista la parte stimata o mancante.
 
@@ -8,9 +8,9 @@ Come leggerli: **90–100** quasi utopico · **80–89** eccezionale · **75–7
 
 | Punteggio | Fascia | Ruolo | Azienda | Luogo | Stato | Requisiti | Esperienza | Convenienza per te | Dati certi |
 |---|---|---|---|---|---|---|---|---|---|
-| **85** (81–90) | A | Chargée de communication 80% | Fondation Exemple Santé | Losanna | da candidare | 87 | 83 | 85 | 89% |
-| **76** (71–81) | A | Assistante de direction et communication | Institut Modèle de Formation | Morges | da decidere | 86 | 69 | 68 | 88% |
-| **32** (24–39) | C | Responsable marketing digital | Assurances Démo SA | Losanna | scartata | 11 | 28 | 67 | 82% |
+| **85** (81–90) | A | Chargée de communication 80% | Fondation Exemple Santé | Losanna (meno di 5 min) | da candidare | 87 | 83 | 85 | 89% |
+| **76** (71–81) | A | Assistante de direction et communication | Institut Modèle de Formation | Morges (12 min) | da decidere | 86 | 69 | 68 | 88% |
+| **32** (24–39) | C | Responsable marketing digital | Assurances Démo SA | Losanna (meno di 5 min) | scartata | 11 | 28 | 67 | 82% |
 
 ## Aziende (4)
 
@@ -18,10 +18,10 @@ Come leggerli: **90–100** quasi utopica · **80–89** eccezionale · **70–7
 
 | Punteggio | Fascia | Azienda | Luogo | Carriere | Hanno bisogno di te? | Ti conviene? | Come si sta dentro? | Riesci a entrarci? | Dati certi |
 |---|---|---|---|---|---|---|---|---|---|
-| **76** (66–87) | Priorità 1 | Fondation Exemple Santé | Losanna | – | 89 | 71 | 64 | 72 | 77% |
-| **64** (45–83) | Priorità 2 | Institut Modèle de Formation | Morges | – | 70 | 80 | 50 | 30 | 57% |
-| **59** (44–74) | Priorità 2 | Assurances Démo SA | Losanna | – | 51 | 74 | 55 | 65 | 65% |
-| **39** (30–39) | Fuori lista | Atelier Fictif Sàrl | Vevey | – | 57 | 39 | 50 | 15 | 61% |
+| **76** (66–87) | Priorità 1 | Fondation Exemple Santé | Losanna (meno di 5 min) | – | 89 | 71 | 64 | 72 | 77% |
+| **64** (45–83) | Priorità 2 | Institut Modèle de Formation | Morges (12 min) | – | 70 | 80 | 50 | 30 | 57% |
+| **59** (44–74) | Priorità 2 | Assurances Démo SA | Losanna (meno di 5 min) | – | 51 | 74 | 55 | 65 | 65% |
+| **39** (30–39) | Fuori lista | Atelier Fictif Sàrl | Vevey (24 min) | – | 57 | 39 | 50 | 15 | 61% |
 
 ---
 

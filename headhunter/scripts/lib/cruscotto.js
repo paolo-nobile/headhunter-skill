@@ -1,5 +1,6 @@
 // La pagina HTML con classifiche, criteri aperti uno per uno e quadro del territorio. Un file solo, senza rete.
 // I testi arrivano dal web (nomi, descrizioni, annunci): tutto passa da e() e i link solo se http(s).
+const { conMinuti } = require("./luoghi");
 const e = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sicuro = (u) => (/^https?:\/\//i.test(u || "") ? e(u) : "");
 const a = (testo, url) => (sicuro(url) ? `<a href="${sicuro(url)}" target="_blank" rel="noopener noreferrer">${e(testo)}</a>` : e(testo));
@@ -32,7 +33,8 @@ function prepara(x) {
 function scheda(x, tipo, sezione) {
   const annuncio = tipo === "annunci";
   const nome = annuncio ? x.titolo : x.nome;
-  const sotto = [annuncio ? x.azienda : x.settore, x.luogo, annuncio ? x.stipendio : "", annuncio ? x.stato : "", annuncio && x.documenti && (x.documenti.cv || x.documenti.lettera) ? "con " + [x.documenti.cv && "CV", x.documenti.lettera && "lettera"].filter(Boolean).join(" e ") : ""].filter(Boolean).map(e).join(" · ");
+  const vicino = Number.isFinite(x.minuti);
+  const sotto = [annuncio ? x.azienda : x.settore, conMinuti(x.luogo, x.minuti), annuncio ? x.stipendio : "", annuncio ? x.stato : "", annuncio && x.documenti && (x.documenti.cv || x.documenti.lettera) ? "con " + [x.documenti.cv && "CV", x.documenti.lettera && "lettera"].filter(Boolean).join(" e ") : ""].filter(Boolean).map(e).join(" · ");
   const cerca = [nome, x.azienda, x.settore, x.luogo, x.cosa_fa, (x.ruoli || []).join(" ")].filter(Boolean).join(" ").toLowerCase();
   const righe = x.gruppi.map((g) =>
     `<tr class="gr"><th colspan="2" scope="rowgroup">${e(g.nome)}</th><td class="num">${g.punteggio === null ? "–" : g.punteggio + "/100"}</td><td class="num">${n1(g.punti)} / ${n1(g.peso)}</td><td></td></tr>` + g.criteri.map(rigaCriterio).join("")).join("");
@@ -43,7 +45,7 @@ function scheda(x, tipo, sezione) {
   const tetto = x.tetti_applicati.length
     ? `<p class="tetto"><b>⚠ Punteggio limitato.</b> Sarebbe ${x.prima_dei_tetti}, ma ${x.tetti_applicati.map((t) => `${e(t.nome)} (massimo ${t.massimo})`).join("; ")}.</p>` : x.altri_limiti.length ? `<p class="tetto"><b>⚠ Pesa più del resto:</b> ${x.altri_limiti.map((t) => e(t.nome)).join("; ")}.</p>` : "";
   const sapere = x.da_sapere.map((t) => `<p class="tetto"><b>Da sapere.</b> ${e(t)}.</p>`).join("");
-  return `<details class="scheda${classe(sezione, x.livello)}" data-fascia="${e(x.fascia)}" data-punti="${x.punteggio}" data-nome="${e(nome.toLowerCase())}" data-cerca="${e(cerca)}">
+  return `<details class="scheda${classe(sezione, x.livello)}" data-fascia="${e(x.fascia)}" data-punti="${x.punteggio}"${vicino ? ` data-min="${x.minuti}"` : ""} data-nome="${e(nome.toLowerCase())}" data-cerca="${e(cerca)}">
 <summary><span class="voto"><strong>${x.punteggio}</strong><small>${x.da}–${x.a}</small></span><span class="chi"><span class="titolo">${e(nome)}</span><small>${sotto}</small></span><span class="fascia">${annuncio ? "Match " : ""}${e(x.fascia)}${x.livello ? `<small>${e(x.livello)}</small>` : ""}</span><span class="gruppi g${x.gruppi.length}">${gruppi}</span></summary>
 <div class="corpo">${x.cosa_fa ? `<p>${e(x.cosa_fa)}</p>` : ""}${(x.ruoli || []).length ? `<p><b>Ruoli da cercare:</b> ${x.ruoli.map(e).join(", ")}</p>` : ""}${x.note ? `<p>${e(x.note)}</p>` : ""}
 <p class="azione"><b>Cosa fare:</b> ${e(x.cosa_fare)}. <span>${collegamenti}</span></p>${annuncio ? prepara(x) : ""}
@@ -66,20 +68,42 @@ function legenda(lista, sezione, tipo) {
   return `<div class="legenda" role="group" aria-label="Legenda dei punteggi"><h2>Come leggere i punteggi</h2><ol>${gradini.join("")}</ol>${sezione.livelli_nota ? `<p>${e(sezione.livelli_nota)}</p>` : ""}</div>`;
 }
 
-function elenco(lista, tipo, sezione, vuoto) {
+function elenco(lista, tipo, sezione, vuoto, distanze) {
   const fasce = sezione.fasce;
   if (!lista.length) return `<p class="vuoto">${vuoto}</p>`;
-  return `${legenda(lista, sezione, tipo)}<div class="filtri"><label>Cerca <input type="search" data-filtro="cerca" placeholder="nome, luogo, settore"></label><label>Fascia <select data-filtro="fascia"><option value="">tutte</option>${fasce.map((f) => `<option>${e(f.nome)}</option>`).join("")}</select></label><label>Ordina <select data-filtro="ordine"><option value="punti">per punteggio</option><option value="nome">per nome</option></select></label><output></output></div>
+  return `${legenda(lista, sezione, tipo)}<div class="filtri"><label>Cerca <input type="search" data-filtro="cerca" placeholder="nome, luogo, settore"></label><label>Fascia <select data-filtro="fascia"><option value="">tutte</option>${fasce.map((f) => `<option>${e(f.nome)}</option>`).join("")}</select></label><label>Ordina <select data-filtro="ordine"><option value="punti">per punteggio</option><option value="nome">per nome</option>${distanze ? `<option value="min">per distanza</option>` : ""}</select></label><output></output></div>
 <div class="lista">${lista.map((x) => scheda(x, tipo, sezione)).join("\n")}</div>`;
 }
 
-function territorio(c, completo) {
+// ---------- lo slider dei minuti di viaggio (solo se c'è distanze.json) ----------
+const FINO = 120, SENZA = FINO + 5; // l'ultima posizione dello slider vuol dire "senza limite"
+const ultimo = SENZA / 5;
+const scalino = (m) => (m === null ? 0 : Math.min(ultimo, Math.max(1, Math.ceil(m / 5)))); // 0 = distanza sconosciuta: si conta sempre
+function viaggio(d) {
+  if (!d) return "";
+  const v = Math.max(10, Math.min(FINO, Math.round(d.minuti / 5) * 5)), tacche = [15, 30, 45, 60, 90];
+  const origine = d.fonte === "auto"
+    ? `In auto, senza traffico: nelle ore di punta può volerci di più. Tempi: ${a("OSRM", "https://routing.openstreetmap.de/about.html")}, dati © ${a("OpenStreetMap", "https://www.openstreetmap.org/copyright")} (${a("segnala un errore", "https://www.openstreetmap.org/fixthemap")}). Località: swisstopo.`
+    : "Tempi stimati dalla linea d'aria, poco affidabili in montagna e attorno ai laghi: per quelli veri rilancia <code>distanze.js</code>. Località: swisstopo.";
+  return `<div class="viaggio"><label for="viaggio">Quanto sei disposto a viaggiare da ${e(d.da)}?</label><output for="viaggio"></output>
+<input type="range" id="viaggio" min="10" max="${SENZA}" step="5" value="${v}" data-base="${e(d.da)}|${v}"${d.censimento_fino_a ? ` data-elenco="${+d.censimento_fino_a}"` : ""}>
+<div class="tacche" aria-hidden="true">${tacche.map((t) => `<span style="--p:${(t - 10) / (SENZA - 10)}">${t}</span>`).join("")}<span class="fine">tutto</span></div><p role="status"></p><small>${origine}</small></div>`;
+}
+
+function territorio(c, completo, misura) {
   if (!c.length) return `<p class="vuoto">Nessun censimento. In Svizzera si crea con <code>node censimento.js --cantone TI</code>.</p>`;
   const LIMITE = 3000;
   const attive = c.filter((r) => r.tipo !== "in liquidazione" && r.tipo !== "uscita dal registro" && r.settore !== "Previdenza e fondi");
-  const per = new Map();
+  const per = new Map(), fasce = new Map(), vuota = () => Array(ultimo + 1).fill(0), iscritte = vuota();
+  const dove = (r) => scalino(misura(r.comune, r.cap));
+  if (misura) for (const r of c) iscritte[dove(r)]++;
   for (const r of attive) {
     const s = per.get(r.settore) || { operative: 0, controllate: 0, sito: 0, carriere: 0 };
+    if (misura) { // le stesse quattro somme, divise per scalini di 5 minuti: la pagina le rifà quando si muove lo slider
+      const f = fasce.get(r.settore) || [vuota(), vuota(), vuota(), vuota()], i = dove(r);
+      [r.tipo === "operativa", r.controllato_il, r.sito && r.stato_sito !== "dubbio", r.carriere].forEach((si, k) => { if (si) f[k][i]++; });
+      fasce.set(r.settore, f);
+    }
     if (r.tipo === "operativa") s.operative++;
     if (r.controllato_il) s.controllate++;
     if (r.sito && r.stato_sito !== "dubbio") s.sito++;
@@ -90,13 +114,14 @@ function territorio(c, completo) {
   const massimo = Math.max(...righe.map(([, s]) => s.operative), 1);
   const tot = (k) => righe.reduce((t, [, s]) => t + s[k], 0);
   const con = attive.filter((r) => r.carriere).sort((x, y) => x.settore.localeCompare(y.settore) || x.nome.localeCompare(y.nome));
-  const cifra = (n, t) => `<div><strong>${migliaia(n)}</strong><span>${t}</span></div>`;
-  return `<div class="cifre">${completo ? (c.some((r) => r.tipo !== "operativa") ? cifra(c.length, "iscritte nel registro") : "") + cifra(tot("operative"), "con un'attività operativa") : cifra(c.length, "già controllate")}${cifra(tot("sito"), "con un sito trovato")}${cifra(tot("carriere"), "con una pagina \"lavora con noi\"")}</div>
+  const cifra = (n, t, k) => `<div><strong${misura ? ` data-cifra="${k}"` : ""}>${migliaia(n)}</strong><span>${t}</span></div>`;
+  const minuti = (r) => { const m = misura ? misura(r.comune, r.cap) : null; return m === null ? "" : ` data-min="${m}"`; };
+  return `<div class="cifre">${completo ? (c.some((r) => r.tipo !== "operativa") ? cifra(c.length, "iscritte nel registro", "iscritte") : "") + cifra(tot("operative"), "con un'attività operativa", 0) : cifra(c.length, "già controllate", "iscritte")}${cifra(tot("sito"), "con un sito trovato", 2)}${cifra(tot("carriere"), "con una pagina \"lavora con noi\"", 3)}</div>
 ${completo ? "" : `<p class="nota">Su questo computer manca l'elenco completo (<code>censimento.csv</code>): qui ci sono solo le aziende già controllate, da <code>siti.csv</code>.</p>`}
-<h3>Settori</h3><div class="scorri"><table><thead><tr><th scope="col">Settore</th><th scope="col">Aziende operative</th><th scope="col" class="num"></th><th scope="col" class="num">Controllate</th><th scope="col" class="num">Con sito</th><th scope="col" class="num">Con carriere</th></tr></thead><tbody>${righe.map(([k, s]) => `<tr><td>${e(k)}</td><td>${barra((s.operative / massimo) * 100, `${s.operative} aziende operative`)}</td><td class="num">${migliaia(s.operative)}</td><td class="num">${migliaia(s.controllate)}</td><td class="num">${migliaia(s.sito)}</td><td class="num">${migliaia(s.carriere)}</td></tr>`).join("")}</tbody></table></div>
+<h3>Settori</h3><div class="scorri"><table${misura ? ` id="settori" data-fasce="${e(JSON.stringify({ iscritte, settori: righe.map(([k]) => fasce.get(k)) }))}"` : ""}><thead><tr><th scope="col">Settore</th><th scope="col">Aziende operative</th><th scope="col" class="num"></th><th scope="col" class="num">Controllate</th><th scope="col" class="num">Con sito</th><th scope="col" class="num">Con carriere</th></tr></thead><tbody>${righe.map(([k, s]) => `<tr><td>${e(k)}</td><td>${barra((s.operative / massimo) * 100, `${s.operative} aziende operative`)}</td><td class="num">${migliaia(s.operative)}</td><td class="num">${migliaia(s.controllate)}</td><td class="num">${migliaia(s.sito)}</td><td class="num">${migliaia(s.carriere)}</td></tr>`).join("")}</tbody></table></div>
 <h3>Pagine "lavora con noi" trovate</h3><p class="nota">Sono quelle lette dal giro automatico. "Probabile" vuol dire che il sito va guardato una volta. L'elenco completo delle aziende, con attività e note, sta in <code>ricerche/dati/censimento.csv</code>; quelle già controllate, con sito e pagina, in <code>ricerche/dati/siti.csv</code>. Si aprono con Excel.</p>
 <div class="filtri"><label>Cerca <input type="search" data-tabella="carriere" placeholder="azienda, settore, comune"></label><output></output></div>
-<div class="scorri alta"><table id="carriere"><thead><tr><th scope="col">Azienda</th><th scope="col">Comune</th><th scope="col">Settore</th><th scope="col">Cosa fa</th><th scope="col">Sito</th><th scope="col">Pagina</th></tr></thead><tbody>${con.slice(0, LIMITE).map((r) => `<tr><td>${a(r.nome, r.sito)}</td><td>${e(r.comune)}</td><td>${e(r.settore)}</td><td class="prova">${e((r.descrizione_sito || r.attivita || "").slice(0, 160))}</td><td>${e(r.stato_sito)}</td><td>${a("Apri", r.carriere)}</td></tr>`).join("")}</tbody></table></div>${con.length > LIMITE ? `<p class="nota">Qui le prime ${migliaia(LIMITE)} di ${migliaia(con.length)}.</p>` : ""}`;
+<div class="scorri alta"><table id="carriere"><thead><tr><th scope="col">Azienda</th><th scope="col">Comune</th><th scope="col">Settore</th><th scope="col">Cosa fa</th><th scope="col">Sito</th><th scope="col">Pagina</th></tr></thead><tbody>${con.slice(0, LIMITE).map((r) => `<tr${minuti(r)}><td>${a(r.nome, r.sito)}</td><td>${e(r.comune)}</td><td>${e(r.settore)}</td><td class="prova">${e((r.descrizione_sito || r.attivita || "").slice(0, 160))}</td><td>${e(r.stato_sito)}</td><td>${a("Apri", r.carriere)}</td></tr>`).join("")}</tbody></table></div>${con.length > LIMITE ? `<p class="nota">Qui le prime ${migliaia(LIMITE)} di ${migliaia(con.length)}.</p>` : ""}`;
 }
 
 function metodo(criteri) {
@@ -124,6 +149,8 @@ nav button{font:inherit;color:var(--quieto);background:none;border:0;border-bott
 .legenda{background:var(--carta);border:1px solid var(--linea);border-radius:10px;padding:14px 16px;margin:0 0 16px}.legenda h2{font-size:15px;margin:0 0 10px}.legenda p{margin:12px 0 0;font-size:13px;color:var(--quieto);max-width:100ch}
 .legenda ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}.legenda li{display:flex;flex-direction:column;padding-right:10px}.legenda i{height:10px;background:var(--liv);margin:0 -10px 8px 0}.legenda li:first-child i{border-radius:5px 0 0 5px}.legenda li:last-child{padding-right:0}.legenda li:last-child i{border-radius:0 5px 5px 0;margin-right:0}
 .legenda b{font-size:18px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}.legenda strong{font-size:14px;font-weight:600}.legenda span{font-size:12.5px;line-height:1.4;color:var(--quieto);margin:2px 0 6px}.legenda small{margin-top:auto;font-size:12.5px;color:var(--testo)}
+.viaggio{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:baseline;background:var(--carta);border:1px solid var(--linea);border-radius:10px;padding:14px 16px;margin:0 0 16px}.viaggio[hidden]{display:none}.viaggio label{font-size:15px;font-weight:600}.viaggio output{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}.viaggio input,.viaggio div,.viaggio p,.viaggio small{grid-column:1/-1}
+.viaggio input{width:100%;height:28px;margin:4px 0 0;accent-color:var(--pieno);cursor:pointer}.tacche{position:relative;height:18px;margin:0 8px;font-size:12px;color:var(--quieto)}.tacche span{position:absolute;left:calc(100%*var(--p));transform:translateX(-50%)}.tacche .fine{left:auto;right:-8px;transform:none}.viaggio p{margin:8px 0 2px;font-size:14px}
 .scheda{background:var(--carta);border:1px solid var(--linea);border-left:6px solid var(--liv,var(--linea));border-radius:10px;margin-bottom:8px}.scheda[hidden]{display:none}
 summary{display:grid;grid-template-columns:72px minmax(0,1.3fr) 104px minmax(0,1.6fr);gap:16px;align-items:center;padding:12px 16px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
 .voto{display:flex;flex-direction:column;align-items:center;line-height:1.1}.voto strong{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums}
@@ -142,11 +169,13 @@ td small{display:block}.num{text-align:right;white-space:nowrap;font-variant-num
 .cifre{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.cifre div{background:var(--carta);border:1px solid var(--linea);border-radius:10px;padding:14px 16px}.cifre strong{display:block;font-size:26px;font-weight:650;line-height:1.2}.cifre span{font-size:13px;color:var(--quieto)}
 .vuoto{background:var(--carta);border:1px dashed var(--linea);border-radius:10px;padding:24px;color:var(--quieto)}footer{height:48px}
 @media (max-width:760px){.legenda ol{grid-template-columns:1fr;gap:10px}.legenda li{display:grid;grid-template-columns:10px 62px minmax(0,1fr);column-gap:10px;padding:0}.legenda i,.legenda li:first-child i,.legenda li:last-child i{grid-row:1/4;height:auto;margin:0;border-radius:5px}.legenda b{grid-row:1/4;font-size:16px}.legenda strong,.legenda span,.legenda small{grid-column:3}.legenda span{margin:0}summary{grid-template-columns:60px minmax(0,1fr);gap:8px 12px}.fascia{grid-column:2;justify-self:start}.gruppi{grid-column:1/-1}.voto strong{font-size:26px}}
-@media print{nav,.filtri,.prepara{display:none}section[hidden]{display:block!important}}`;
+@media print{nav,.filtri,.prepara,.viaggio input,.tacche{display:none}section[hidden]{display:block!important}}`;
 
 const CODICE = `
-const schede=[...document.querySelectorAll('nav button')];
-function apri(id){for(const b of schede){const si=b.dataset.scheda===id;b.setAttribute('aria-selected',si);b.tabIndex=si?0:-1;document.getElementById(b.dataset.scheda).hidden=!si}}
+const schede=[...document.querySelectorAll('nav button')],via=document.getElementById('viaggio'),rifai=[];
+// Senza data-min la distanza non si conosce: quella riga resta sempre visibile
+let massimo=Infinity;const vicino=x=>!x.dataset.min||+x.dataset.min<=massimo;
+function apri(id){if(via)via.parentElement.hidden=id==='metodo';for(const b of schede){const si=b.dataset.scheda===id;b.setAttribute('aria-selected',si);b.tabIndex=si?0:-1;document.getElementById(b.dataset.scheda).hidden=!si}}
 schede.forEach((b,i)=>{
   b.onclick=()=>{apri(b.dataset.scheda);history.replaceState(null,'','#'+b.dataset.scheda)};
   b.onkeydown=(ev)=>{const d=ev.key==='ArrowRight'?1:ev.key==='ArrowLeft'?-1:0;if(d){const n=schede[(i+d+schede.length)%schede.length];n.focus();n.click()}};
@@ -156,14 +185,34 @@ for(const s of document.querySelectorAll('section')){
   const l=s.querySelector('.lista');if(!l)continue;
   const c=n=>s.querySelector('[data-filtro='+n+']'),o=s.querySelector('output');
   const aggiorna=()=>{const q=c('cerca').value.toLowerCase().trim(),f=c('fascia').value;let n=0;const v=[...l.children];
-    v.sort((x,y)=>c('ordine').value==='nome'?x.dataset.nome.localeCompare(y.dataset.nome):y.dataset.punti-x.dataset.punti).forEach(x=>{const si=(!q||x.dataset.cerca.includes(q))&&(!f||x.dataset.fascia===f);x.hidden=!si;n+=si;l.append(x)});
+    const per=c('ordine').value,lontano=x=>x.dataset.min?+x.dataset.min:1e4;
+    v.sort((x,y)=>per==='nome'?x.dataset.nome.localeCompare(y.dataset.nome):(per==='min'?lontano(x)-lontano(y):0)||y.dataset.punti-x.dataset.punti).forEach(x=>{const si=vicino(x)&&(!q||x.dataset.cerca.includes(q))&&(!f||x.dataset.fascia===f);x.hidden=!si;n+=si;l.append(x)});
     o.textContent=n+' di '+v.length};
-  ['cerca','fascia','ordine'].forEach(n=>c(n).addEventListener('input',aggiorna));aggiorna();
+  ['cerca','fascia','ordine'].forEach(n=>c(n).addEventListener('input',aggiorna));rifai.push(aggiorna);aggiorna();
 }
 for(const i of document.querySelectorAll('[data-tabella]')){
   const r=[...document.getElementById(i.dataset.tabella).tBodies[0].rows],t=r.map(x=>x.textContent.toLowerCase()),o=i.closest('.filtri').querySelector('output');
-  const f=()=>{const q=i.value.toLowerCase().trim();let n=0;r.forEach((x,k)=>{const si=t[k].includes(q);x.hidden=!si;n+=si});o.textContent=n+' di '+r.length};
-  i.oninput=f;f();
+  const f=()=>{const q=i.value.toLowerCase().trim();let n=0;r.forEach((x,k)=>{const si=vicino(x)&&t[k].includes(q);x.hidden=!si;n+=si});o.textContent=n+' di '+r.length};
+  i.oninput=f;rifai.push(f);f();
+}
+if(via){
+  const mille=n=>String(n).replace(/\\B(?=(\\d{3})+(?!\\d))/g,"'"),riga=via.parentElement.querySelector('p'),detto=via.parentElement.querySelector('output'),chiave='viaggio '+location.pathname;
+  const conta=(id,f)=>[...document.querySelectorAll('#'+id+' .scheda')].filter(f).length,quanti=(n,uno,molti)=>n+' '+(n===1?uno:molti);
+  const muovi=()=>{const v=+via.value,tutto=v>=+via.max;massimo=tutto?Infinity:v;
+    detto.textContent=tutto?'senza limite':'fino a '+v+' minuti';via.setAttribute('aria-valuetext',detto.textContent);
+    rifai.forEach(f=>f());
+    const via1=conta('annunci',x=>!vicino(x)),via2=conta('aziende',x=>!vicino(x)),ignoti=conta('annunci',x=>!x.dataset.min)+conta('aziende',x=>!x.dataset.min);
+    const nascosti=[via1&&quanti(via1,'annuncio','annunci'),via2&&quanti(via2,'azienda','aziende')].filter(Boolean).join(' e ');
+    riga.textContent=[nascosti?'Nascosti perché più lontani: '+nascosti+'.':document.querySelector('.scheda')?'Nessun posto nascosto.':'',ignoti?quanti(ignoti,'scheda','schede')+' senza una distanza sicura, per esempio da remoto: '+(ignoti===1?'resta':'restano')+' sempre in vista.':'',via.dataset.elenco&&v>+via.dataset.elenco?"L'elenco delle aziende del territorio arriva a "+via.dataset.elenco+' minuti: per allargarlo chiedi di rifare il censimento.':''].filter(Boolean).join(' ');
+    const t=document.getElementById('settori');if(!t)return;
+    const d=JSON.parse(t.dataset.fasce),k=tutto?1e3:v/5,somma=f=>f.reduce((s,n,i)=>i<=k?s+n:s,0),r=d.settori.map(s=>s.map(somma)),alto=Math.max(1,...r.map(x=>x[0]));
+    [...t.tBodies[0].rows].forEach((x,i)=>{const s=r[i];x.hidden=!s.some(Boolean);x.querySelector('i').style.width=s[0]/alto*100+'%';x.querySelector('.barra').setAttribute('aria-label',s[0]+' aziende operative');s.forEach((n,j)=>{x.cells[j+2].textContent=mille(n)})});
+    for(const c of document.querySelectorAll('[data-cifra]')){const q=c.dataset.cifra;c.textContent=mille(q==='iscritte'?somma(d.iscritte):r.reduce((s,x)=>s+x[q],0))}
+  };
+  // Ricorda la scelta anche quando il cruscotto si rifà, finché non cambiano il punto di partenza o i minuti detti all'inizio
+  try{const [b,v]=JSON.parse(localStorage.getItem(chiave)||'[]');if(b===via.dataset.base)via.value=v}catch{}
+  via.oninput=()=>{muovi();try{localStorage.setItem(chiave,JSON.stringify([via.dataset.base,via.value]))}catch{}};
+  muovi();
 }
 // La cartella si ricava da dove sta questa pagina (<cartella>/ricerche/Cruscotto.html): niente percorsi scritti nel file
 const cartella=(()=>{if(location.protocol!=='file:')return '';
@@ -177,11 +226,11 @@ for(const d of document.querySelectorAll('[data-richiesta]')){
     copia.textContent=ok?'Copiata':'Copia non riuscita';setTimeout(()=>{copia.textContent='Copia la richiesta'},2500)};
 }`;
 
-module.exports = ({ az, an, censimento, completo, criteri, data: giorno }) => {
+module.exports = ({ az, an, censimento, completo, criteri, data: giorno, distanze, misura }) => {
   const schede = [
-    ["annunci", `Annunci (${an.length})`, elenco(an, "annunci", criteri.annunci, "Nessun annuncio valutato: arriveranno con la prima scansione.")],
-    ["aziende", `Aziende (${az.length})`, elenco(az, "aziende", criteri.aziende, "Nessuna azienda valutata: si parte dal censimento del territorio.")],
-    ["territorio", "Territorio", territorio(censimento, completo)],
+    ["annunci", `Annunci (${an.length})`, elenco(an, "annunci", criteri.annunci, "Nessun annuncio valutato: arriveranno con la prima scansione.", distanze)],
+    ["aziende", `Aziende (${az.length})`, elenco(az, "aziende", criteri.aziende, "Nessuna azienda valutata: si parte dal censimento del territorio.", distanze)],
+    ["territorio", "Territorio", territorio(censimento, completo, misura)],
     ["metodo", "Come si calcola", metodo(criteri)],
   ];
   const prima = an.length ? "annunci" : az.length ? "aziende" : "territorio";
@@ -189,6 +238,6 @@ module.exports = ({ az, an, censimento, completo, criteri, data: giorno }) => {
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cruscotto della ricerca</title><style>${STILE}</style></head>
 <body><header><h1>Cruscotto della ricerca</h1><small>Aggiornato il ${e(data(giorno))}. Punteggi da 1 a 100; clicca una riga per vedere i voti che lo compongono.</small></header>
 <main><nav role="tablist">${schede.map(([id, t]) => `<button role="tab" data-scheda="${id}" aria-controls="${id}" aria-selected="${id === prima}">${e(t)}</button>`).join("")}</nav>
-${schede.map(([id, , html]) => `<section id="${id}" role="tabpanel"${id === prima ? "" : " hidden"}>${html}</section>`).join("\n")}</main><footer></footer><script>${CODICE}</script></body></html>
+${viaggio(distanze)}${schede.map(([id, , html]) => `<section id="${id}" role="tabpanel"${id === prima ? "" : " hidden"}>${html}</section>`).join("\n")}</main><footer></footer><script>${CODICE}</script></body></html>
 `;
 };
