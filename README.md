@@ -127,8 +127,7 @@ chatgpt/                     guide and instructions for ChatGPT
 dati/ticino/                 companies of Canton Ticino: aziende.csv and a readable page
 strumenti/                   for maintainers: `node strumenti/controlla.js` runs every check (scores in Node.js and
                              Python, document block, links, privacy, packages); `crea_pacchetti.js` builds the
-                             packages only if they pass, and GitHub reruns them on every push;
-                             `video/` holds the sources of the how-to video (`node strumenti/video/crea.js`)
+                             packages only if they pass, and GitHub reruns them on every push
 ```
 
 ## Author
