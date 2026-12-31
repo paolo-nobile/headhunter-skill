@@ -25,8 +25,9 @@ if (!territorio || !a.cartella || !a.nome) { console.error('Uso: node strumenti/
 const { righe, completo } = leggiCensimento(path.join(path.resolve(a.cartella), "ricerche", "dati"));
 if (!completo) { console.error("Serve il censimento completo (censimento.csv)."); process.exit(1); }
 // Il censimento taglia lo scopo a 400 caratteri, quindi il settore non si ricalcola per tutte: solo case anziani, disabilità e cure,
-// che le regole di prima mettevano spesso altrove
-for (const r of righe) if (r.settore !== "Previdenza e fondi" && settore(r.nome, r.attivita) === "Sanità e sociale") r.settore = "Sanità e sociale";
+// che le regole di prima mettevano spesso altrove, e chi produce contenuti, film o eventi, che finiva nell'industria
+const CREATIVI = ["Marketing, comunicazione e pubblicità", "Media, editoria e audiovisivo", "Eventi, cultura e sport"];
+for (const r of righe) if (r.settore !== "Previdenza e fondi" && settore(r.nome, r.attivita) === "Sanità e sociale") r.settore = "Sanità e sociale"; else if (r.settore === "Industria e macchine" && CREATIVI.includes(settore(r.nome, r.attivita))) r.settore = settore(r.nome, r.attivita);
 const attive = righe.filter((r) => !["in liquidazione", "uscita dal registro"].includes(r.tipo));
 
 // Gli indizi di dimensione si contano su tutto il registro, prima di togliere le righe che non si pubblicano

@@ -1,13 +1,15 @@
 // Calcola i punteggi da 1 a 100 di aziende e annunci e crea le due viste.
 // Uso: node punteggi.js [--cartella <spazio di lavoro>]
-// Legge  ricerche/dati/{criteri,aziende,annunci}.json e, se ci sono, censimento.csv o siti.csv e distanze.json (per lo slider dei minuti di viaggio)
+// Legge  ricerche/dati/{criteri,aziende,annunci}.json e, se ci sono, censimento.csv o siti.csv, distanze.json (per lo slider dei minuti di viaggio) e i file di ricerca.js
 // Scrive ricerche/Cruscotto.html (da aprire nel browser) e ricerche/Classifica.md (per le sessioni e per Git)
 const fs = require("fs");
 const path = require("path");
-const { argomenti, leggiCensimento, leggiJson, normale, oggi, salvaSiti } = require("./lib/comune");
+const { argomenti, leggiCensimento, leggiJson, normale, oggi, protocolloVecchio, salvaSiti } = require("./lib/comune");
 const { controllaCriteri, valuta } = require("./lib/calcolo");
 const cruscotto = require("./lib/cruscotto");
 const { conMinuti, misuratore } = require("./lib/luoghi");
+const A = require("./lib/avanzamento");
+const { giaInviata, leggiRegistro } = require("./lib/registro");
 
 const a = argomenti();
 const spazio = path.resolve(a.cartella || ".");
@@ -42,6 +44,16 @@ if (misura) for (const x of [...az, ...an]) x.minuti = misura(x.luogo);
 const { righe: censimento, completo } = leggiCensimento(dati);
 if (completo) salvaSiti(dati, censimento);
 
+// Le candidature già partite le dice il registro, non chi compila annunci.json
+const registro = leggiRegistro(base);
+if (registro.errore) console.warn("Attenzione: " + registro.errore);
+for (const x of an) {
+  const r = giaInviata(x, registro); if (!r) continue;
+  if (!r.certa) { x.avvisi.push(`${x.titolo}, ${x.azienda}: nel registro c'è una candidatura simile (${r.posto}, ${r.stato}). Controlla che non sia la stessa`); continue; }
+  if (!/^inviat/i.test(x.stato || "")) x.avvisi.push(`${x.titolo}, ${x.azienda}: in annunci.json è "${x.stato || "senza stato"}", ma il registro dice "${r.stato}". Vale il registro`);
+  x.stato = r.stato;
+}
+
 // CV e lettera già pronti: percorsi dallo spazio di lavoro, solo PDF o Word che esistono davvero
 for (const x of an) {
   const pronti = {};
@@ -54,6 +66,10 @@ for (const x of an) {
   }
   x.documenti = pronti;
 }
+
+// La ricerca in corso o l'ultima fatta: la fascia in alto e l'elenco di tutto ciò che è stato trovato
+const tutto = A.carica(dati), ricerca = A.stato(dati, tutto);
+const visti = ricerca ? A.conEsito(tutto, an).map((x) => ({ ...x, minuti: misura ? misura(x.luogo, x.cap) : null })) : [];
 
 // ---------- Classifica.md ----------
 const scala = (s) => (s.livelli ? ["Come leggerli: " + s.livelli.map((l, i) => `**${Math.max(1, l.da)}–${i ? s.livelli[i - 1].da - 1 : 100}** ${l.nome.toLowerCase()}`).join(" · ") + `. ${s.livelli_nota || ""}`, ""] : []);
@@ -107,10 +123,11 @@ const md = [
 
 fs.mkdirSync(base, { recursive: true });
 fs.writeFileSync(path.join(base, "Classifica.md"), md);
-fs.writeFileSync(path.join(base, "Cruscotto.html"), cruscotto({ az, an, censimento, completo, criteri, data: oggi(), distanze: misura && distanze, misura }));
+fs.writeFileSync(path.join(base, "Cruscotto.html"), cruscotto({ az, an, censimento, completo, criteri, data: oggi(), distanze: misura && distanze, misura, ricerca, visti, creato: Date.now() }));
+if (ricerca) A.pubblica(dati, ricerca);
 
 // ---------- riepilogo ----------
-for (const w of [...an, ...az].flatMap((x) => x.avvisi)) console.warn("Attenzione: " + w);
+for (const w of [protocolloVecchio(spazio), ...[...an, ...az].flatMap((x) => x.avvisi)].filter(Boolean)) console.warn("Attenzione: " + w);
 function elenco(titolo, lista, nome) {
   console.log(`\n${titolo}`);
   for (const x of lista.slice(0, 15)) console.log(`  ${String(x.punteggio).padStart(3)}  (${x.da}-${x.a})  ${x.fascia.padEnd(12)} ${nome(x)}  [dati certi ${x.affidabilita}%]`);

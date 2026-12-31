@@ -108,6 +108,7 @@
       "requisito_eliminatorio": { "massimo": 40, "nome": "manca un requisito eliminatorio (abilitazione, permesso, titolo di legge)" },
       "lingua_mancante": { "massimo": 45, "nome": "manca una lingua obbligatoria" },
       "sotto_minimo": { "massimo": 50, "nome": "stipendio sotto il minimo" },
+      "fuori_vincolo": { "massimo": 54, "nome": "percentuale, orari o durata fuori dai vincoli della persona" },
       "ruolo_da_evitare": { "massimo": 30, "nome": "ruolo che la persona ha escluso" },
       "scaduto": { "massimo": 5, "nome": "annuncio scaduto" }
     },

@@ -52,7 +52,11 @@ Il codice è più rigido nei certificati in tedesco; in francese e in italiano �
 
 ## 5. Portali e fonti
 
-jobs.ch e jobup.ch (stesso gruppo; jobup forte in Romandia e Ticino), jobscout24.ch, LinkedIn, Indeed, Job-Room, portale ufficiale delle offerte della Confederazione, portali dei concorsi cantonali e comunali, università e scuole universitarie professionali, portali di nicchia (es. medienjobs.ch per media e comunicazione), agenzie di selezione (Adecco, Manpower, Randstad, Hays, Michael Page e altre). A livello locale contano molto i giornali regionali, i fogli ufficiali e le newsletter dei comuni.
+L'elenco è in `scripts/portali/svizzera.json`, provato a fine dicembre 2026, e `ricerca.js` lo usa da solo:
+- **letti in automatico:** Job-Room (il portale degli URC), jobs.ch, jobup.ch, jobscout24.ch, topjobs.ch, jobwinner.ch, efinancialcareers.ch, il portale della Confederazione, publicjobs.ch e i portali regionali e di settore, tra cui ostjob, zentraljob, tuttojob, carriera.ch, medienjobs, ictjobs, financejobs, sozjobs, myscience;
+- **da aprire nel browser della persona:** LinkedIn, Indeed, XING, jobagent.ch, JobChannel, Careerjet, Jooble, hotelcareer.ch, itjobs.ch, e-lavoro.ch. Vietano la lettura automatica o chiedono l'accesso.
+
+Alcuni posti su Job-Room sono visibili per qualche giorno solo a chi è iscritto all'URC: chi lo è guarda anche dal proprio accesso. Fuori dai portali restano concorsi comunali, fogli ufficiali, giornali regionali e newsletter dei comuni.
 
 **Tutte le aziende di un cantone:** il registro di commercio è pubblicato come dato aperto (servizio SPARQL della Confederazione, `https://ld.admin.ch/query`) con nome, scopo, indirizzo e forma giuridica. `scripts/censimento.js` lo scarica per cantone o per comune (`references/territorio.md`). Non contiene né siti né numero di dipendenti, e mancano gli enti non iscritti: amministrazioni cantonali e comunali, molte scuole.
 

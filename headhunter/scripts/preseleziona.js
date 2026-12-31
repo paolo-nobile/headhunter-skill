@@ -17,17 +17,16 @@
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const { argomenti, leggiCsv, leggiJson, normale, scriviCsv, scriviJson } = require("./lib/comune");
+const { argomenti, leggiCsv, leggiJson, nocciolo, normale, scriviCsv, scriviJson } = require("./lib/comune");
 
 const FORME = { "SA": 15, "Succursale svizzera": 15, "Succursale estera": 15, "Ente di diritto pubblico": 25, "Cooperativa": 10, "Fondazione": 8 };
 const GRUPPO = /\b(?:international|group|gruppo|groupe|europe|switzerland|suisse|schweiz|svizzera|global|worldwide)\b/;
 const PICCOLE = /\b(?:studio (?:medico|dentistico|legale|d architettura|di architettura|fisio\w*)|fisio\w*|farmacia|parrucch\w*|coiffeur|hair|estetic\w*|beauty|nails?|barber|bar|ristorante|osteria|pizzeria|grotto|trattoria|kebab|take away|garage|carrozzeria|autolavaggio|pittura|gessatura|idraulic\w*|sanitari|giardin(?:ier\w*|aggio)|piastrell\w*|ponteggi|immobiliare|immobiliari|immo|real estate|fiduciaria|pulizie|taxi|panetteria|macelleria|asilo nido|spitex)\b/;
 // Una fondazione che dà soltanto aiuti in denaro non ha posti da offrire, anche se il settore è giusto
+// Un'agenzia di collocamento pubblica gli annunci di altre aziende: serve a chiunque cerchi, qualunque sia il settore. Chi presta personale di cura è un'altra cosa.
+const AGENZIA = /\b(?:collocamento (?:privat|temporane|fisso|a tempo|professional|e (?:il |al |la )?(?:prestito|fornitura|selezione))|agenzia (?:privata )?(?:di collocamento|per il lavoro)|(?:prestito|fornitura|ricerca|selezione|collocamento|reclutamento|messa a disposizione)(?: \w+){0,3} (?:di|del|dei) (?:personale|quadri|dirigenti|manodopera)|personale (?:a|in) prestito|personalvermittl|personalverleih|arbeitsvermittl|placement (?:de|du) personnel|location de services)/, NOME_AGENZIA = /^(?:manpower|adecco|randstad|gi group|ok ?job|careerplus|hays|robert half|michael page|page personnel|kelly services|interiman|synergie (?:suisse|sa|ag)|experis|flexsis|yellowshark|universal job|academic work|work selection|coople|rocken|nemensis)\b/, NON_AGENZIE = ["Sanità e sociale", "Servizi alla persona", "Alimentare e bevande"];
 const AIUTI = /\b(?:erogazion\w*|erogare|elargi\w*|aiut\w* (?:finanziar|economic)\w*|finanziariamente|sussidi\w*|bors[ae] di studio|beneficenza|assegnazione)\b/, GESTISCE = /\b(?:gesti\w*|condu(?:zione|rre)|eserci\w*|amministra\w*|cur[ae] (?:a domicilio|infermier\w*|medic\w*))\b/;
 const PERSONALE = /(?:previdenza|pr[eé]voyance|vorsorge|pension\w*|sociale|patronale|sussidio|welfare).*?(?:personale|dipendenti|personnel|personals?|gruppo|groupe|delle?a?|de la|der)\s+(?:della |delle |dell'|del |de |der )?(?:ditta |ditte |gruppo |societ[aà] )?(.+)$/i;
-
-// "Rossi & Co. SA, succursale di Lugano" -> "rossi co"
-const nocciolo = (nome) => normale(nome.replace(/,.*$/, "").replace(/\b(?:in liquidazione|succursale.*|zweigniederlassung.*)$/i, "")).replace(/\b(?:sa|ag|sagl|gmbh|ltd|sarl|srl|spa)\b/g, " ").replace(/\s+/g, " ").trim();
 
 const a = argomenti();
 const dati = path.join(path.resolve(a.cartella || "."), "ricerche", "dati");
@@ -45,11 +44,11 @@ const preferiti = elenco(filtri.settori_preferiti), esclusi = elenco(filtri.sett
 // Un nome con la virgola ("Fondazione patrizia, Casa anziani, Losone") si cerca intero, gli altri anche senza forma giuridica
 const segnalate = (filtri.aziende_segnalate || []).filter((x) => normale(x)).map((x) => ({ detto: x, intero: normale(x), corto: x.includes(",") ? "" : nocciolo(x) }));
 const eSegnalata = (r) => { const n = nocciolo(r.nome), tutto = normale(r.nome); return segnalate.some((s) => tutto === s.intero || (s.corto && (n === s.corto || n.startsWith(s.corto + " ")))); };
-const guidato = preferiti.length + parole.length + segnalate.length > 0;
 const file = path.join(dati, "censimento.csv");
 if (!fs.existsSync(file)) { console.error("Manca ricerche/dati/censimento.csv: aggiungi --territorio ticino, o crealo con censimento.js per le altre regioni."); process.exit(1); }
 const righe = leggiCsv(file);
 
+const AGENZIE = path.join(dati, "agenzie.csv"), autorizzate = new Set((fs.existsSync(AGENZIE) ? leggiCsv(AGENZIE) : []).map((x) => nocciolo(x.nome).replace(/ /g, "")));
 const conPersonale = new Set();
 for (const r of righe) {
   const m = PERSONALE.exec(r.nome);
@@ -57,6 +56,11 @@ for (const r of righe) {
 }
 const conta = (chiave) => righe.reduce((m, r) => { const k = chiave(r); if (k) m.set(k, (m.get(k) || 0) + 1); return m; }, new Map());
 const attive = righe.filter((r) => !["in liquidazione", "uscita dal registro"].includes(r.tipo));
+// Anche le parole dei ruoli dicono dove cercare: un'agenzia che dichiara "contenuti creativi" non deve restare fuori perché il settore è sbagliato.
+// Quelle che stanno in più di un'azienda su cento ("progettazione") non distinguono niente e non contano.
+const testi = attive.map((r) => ` ${normale(r.nome)} ${normale(r.attivita)}`), deiRuoli = [...new Set((filtri.famiglie || []).flatMap((f) => [...(f.titoli || []), ...(f.cerca || [])]).map(normale))].filter((p) => p.length >= 5);
+for (const p of deiRuoli) { if ([...parole, ...deiRuoli].some((q) => p.startsWith(q) && (q !== p || parole.includes(q)))) continue; const n = testi.reduce((s, t) => s + t.includes(` ${p}`), 0); if (n && n <= attive.length / 100) parole.push(p); }
+const guidato = preferiti.length + parole.length + segnalate.length > 0;
 const sedi = conta((r) => (["in liquidazione", "uscita dal registro"].includes(r.tipo) ? null : nocciolo(r.nome)));
 const indirizzo = (r) => (r.via ? normale(r.via.replace(/^c\/o[^,]*,/i, "")) + "|" + r.comune : null);
 const vicini = conta(indirizzo);
@@ -72,7 +76,8 @@ for (const r of attive) {
   const segnalata = eSegnalata(r);
   if (r.settore === "Previdenza e fondi" || (!segnalata && esclusi.includes(normale(r.settore)))) continue;
   const personale = conPersonale.has(n) || /fondo di previdenza/.test(r.indizi || "");
-  if (r.tipo !== "operativa" && !segnalata && !personale) continue;
+  const dichiara = AGENZIA.test(testo) || NOME_AGENZIA.test(nome), agenzia = !NON_AGENZIE.includes(r.settore) && (dichiara || autorizzate.has(n.replace(/ /g, ""))); // molte hanno solo un recapito, ma gli annunci ci sono lo stesso
+  if (r.tipo !== "operativa" && !segnalata && !personale && !agenzia) continue;
   if (filtri.solo_luoghi && !segnalata && !inZona(r)) { lontane++; continue; }
   if (viste.has(n)) continue; // le sedi con lo stesso nome contano una volta
   const nSedi = Math.max(sedi.get(n) || 0, dagliIndizi(r, /(\d+) sedi iscritte/));
@@ -85,7 +90,8 @@ for (const r of attive) {
   if (segnalata) piu(60, "segnalata");
   if (inSettore) piu(45, "settore in linea");
   if (trovate.length) piu(Math.min(50, 20 + trovate.length * 10), "attività: " + trovate.slice(0, 3).join(", "));
-  const affine = segnalata || inSettore || trovate.length > 0;
+  if (agenzia) piu(25, dichiara ? "agenzia: annunci di altre aziende" : "agenzia: autorizzata dalla Confederazione");
+  const affine = segnalata || inSettore || trovate.length > 0 || agenzia;
   if (affine && inZona(r)) piu(10, "nella zona");
   if (affine && r.carriere) piu(10, "ha una pagina lavora con noi");
   if (r.forma === "Fondazione" && AIUTI.test(testo) && !GESTISCE.test(testo)) piu(-40, "sembra dare solo aiuti in denaro");

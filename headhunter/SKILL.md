@@ -59,9 +59,9 @@ Leggi la guida della fase quando ci arrivi, non prima: ognuna contiene metodo, d
 | 2. Risultati e prove | l'archivio dei **fatti verificati**, con fonte per ogni fatto, le storie chiave e la tabella delle cose da non dichiarare, che blocca CV e lettere (in `CONTESTO.md`) | `references/risultati.md` |
 | 3. Portfolio | inventario di tutto ciò che la persona ha prodotto, cosa si può mostrare, 4-6 pezzi scelti in PDF | `references/portfolio.md` |
 | 4. Forze, competenze, stile, posizionamento | matrice delle competenze, forze con prove, stile di lavoro e ambiente ideale, posizionamento distintivo, ruoli target, presentazioni pronte (`profilo/Profilo.md`) | `references/profilo.md` |
-| 5. Mappa del mercato | il **censimento** di tutte le aziende della regione (attività, sito, pagina "lavora con noi"), le 30-60 che contano con un **punteggio da 1 a 100**, portali e ruoli da cercare | `references/mercato.md`, poi `references/territorio.md` e `references/punteggi.md` |
+| 5. Mappa del mercato | il **censimento** di tutte le aziende della regione (attività, sito, pagina "lavora con noi"), le 30-60 da valutare per prime con un **punteggio da 1 a 100**, zona e famiglie di ruoli da cercare | `references/mercato.md`, poi `references/territorio.md` e `references/punteggi.md` |
 | 6. Documenti | CV per versione, lettere, email, brief LinkedIn, preparazione ai colloqui, dossier per coach o consulente | `references/documenti.md` |
-| 7. Automazione e ritmo | registro candidature, scansione due volte a settimana su portali **e pagine carriere**, ogni annuncio con il suo punteggio, bilancio mensile | `references/automazione.md`, `references/punteggi.md` |
+| 7. Automazione e ritmo | registro candidature, **ricerca completa** due volte a settimana (tutti i portali della zona e le pagine "lavora con noi", con la barra di avanzamento), ogni annuncio con il suo punteggio, bilancio mensile | `references/automazione.md`, `references/punteggi.md` |
 
 **Regole del paese.** Certificati di lavoro, obblighi della disoccupazione, norme del CV, strumenti salariali e basi legali cambiano da paese a paese. Per la Svizzera leggi `references/paesi/svizzera.md`. Per un altro paese, crea `references/paesi/<paese>.md` con le stesse sezioni, cercando le fonti ufficiali e citandole.
 
@@ -81,10 +81,10 @@ Leggi la guida della fase quando ci arrivi, non prima: ognuna contiene metodo, d
     ├── Cruscotto.html         punteggi di aziende e annunci, voto per voto (generato)
     ├── Classifica.md          la stessa cosa in testo (generato)
     ├── Aziende_target.md      portali, settori, ruoli da cercare, frequenza
-    ├── Scansione_annunci.md   protocollo della scansione automatica
+    ├── Scansione_annunci.md   protocollo della ricerca degli annunci
     ├── Registro_candidature.xlsx
     ├── dati/                  criteri, voti, censimento, filtri del giro: si modificano questi
-    └── annunci/AAAA-MM-GG.md  il risultato di ogni scansione, con il testo completo degli annunci
+    └── annunci/AAAA-MM-GG.md  il risultato di ogni ricerca, con il testo completo degli annunci
 ```
 
 Se la cartella è un repository git, fai un commit a ogni passo concluso, con un messaggio chiaro: è lo storico della ricerca. Il repository deve restare privato.
@@ -97,20 +97,28 @@ Se la cartella è un repository git, fai un commit a ogni passo concluso, con un
 
 | Script (Node.js 18+, nessuna installazione) | Cosa fa |
 |---|---|
+| `scripts/ricerca.js` | **la ricerca degli annunci**: tutti i portali fino all'ultima pagina, siti e pagine "lavora con noi" delle aziende. Riprende da sola, muove la barra nel cruscotto e non si chiude finché manca qualcosa |
 | `scripts/punteggi.js` | calcola i punteggi e crea il cruscotto |
 | `scripts/territorio_pronto.js` | carica le aziende di una regione già censita, con siti e pagine carriere (oggi: `ticino`) |
 | `scripts/distanze.js` | i minuti di viaggio da dove abita la persona a ogni comune svizzero: accende lo slider del cruscotto |
 | `scripts/censimento.js` | tutte le aziende di uno o più cantoni svizzeri, o di tutti i comuni entro quei minuti, dal registro di commercio |
 | `scripts/preseleziona.js` | mette le aziende nell'ordine che dice l'assessment e toglie ciò che è chiaramente fuori |
 | `scripts/schede.js` | prepara in `aziende.json` le schede delle aziende scelte, senza voti |
+| `scripts/agenzie.js` | le agenzie del personale autorizzate della regione, dall'elenco della SECO (parte da solo con la ricerca) |
 | `scripts/trova_carriere.js` | per ogni azienda del censimento, sito e pagina "lavora con noi" |
-| `scripts/giro_carriere.js` | legge quelle pagine e segnala solo gli annunci nuovi |
+| `scripts/giro_carriere.js` | legge quelle pagine e dice che cosa è nuovo o sparito (lo lancia già `ricerca.js`) |
 
-**Se Node.js non c'è** (per esempio ChatGPT nel browser), `scripts/headhunter.py` fa gli stessi conti e la stessa impaginazione in Python: `preseleziona`, `punteggi`, `cv`, `lettera`. Il giro automatico delle pagine carriere lì non c'è: usa la ricerca web dell'assistente.
+**Se Node.js non c'è** (per esempio ChatGPT nel browser), `scripts/headhunter.py` fa gli stessi conti e la stessa impaginazione in Python: `preseleziona`, `punteggi`, `ricerca`, `cv`, `lettera`. Lì i portali non si leggono da soli: li apri tu con la ricerca web, e `ricerca` tiene il conto e resta aperta finché manca qualcosa.
 
 **Le aziende si scelgono con l'assessment, non con un elenco.** I dati di un territorio sono uguali per tutti; `ricerca.json`, compilato da ciò che è emerso nelle fasi 1-4, decide l'ordine, e i voti si danno da capo per ogni persona (`references/territorio.md`, sezione 3).
 
 Per un solo annuncio in una sessione senza spazio di lavoro, crea una cartella temporanea con `ricerche/dati/annunci.json` e lancia `punteggi.js` lì: i criteri predefiniti si caricano da soli.
+
+---
+
+## Cercare annunci: sempre tutto
+
+Quando la persona chiede annunci, novità o "che cosa c'è per me", la ricerca è quella completa di `references/automazione.md`, sezione 2, senza aspettare che lo chieda: tutti i portali della zona, tutte le pagine, tutte le famiglie di ruoli che il profilo regge. Se dura a lungo, lanciala in sottofondo e apri il cruscotto con la barra. Ciò che si legge solo nel browser si legge lì, con il permesso della persona. Non dire mai che è finita o che non c'è altro se non lo dice `ricerca.js --stato`.
 
 ---
 

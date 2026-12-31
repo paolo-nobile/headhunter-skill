@@ -4,6 +4,9 @@ Fa gli stessi conti di punteggi.js e preseleziona.js: a parità di voti i punteg
 
     python headhunter.py preseleziona [--cartella .] [--quante 60]   aziende in ordine di affinità con l'assessment
     python headhunter.py punteggi     [--cartella .]                 punteggi da 1 a 100, Classifica.md e Cruscotto.html
+    python headhunter.py ricerca      [--cartella .]                 che cosa è stato letto e che cosa manca: esce con errore finché non è finita
+             --nuova · --da-aprire · --letto <portale> --annunci file.json · --non-letto <portale> --perche "..."
+             --da-guardare · --scarta "id id" --perche "..."
     python headhunter.py cv       cv.json      [--uscita .]          CV in Word (e PDF, se c'è LibreOffice)
                                                                      si ferma se contiene qualcosa di "Da non dichiarare" (CONTESTO.md)
     python headhunter.py lettera  lettera.json [--uscita .]          lettera in Word (e PDF)
@@ -15,6 +18,7 @@ I dati (ricerca.json, aziende.json, annunci.json, criteri.json, aziende.csv o ce
 import argparse
 import csv
 import datetime
+import hashlib
 import html
 import io
 import json
@@ -26,6 +30,7 @@ import subprocess
 import unicodedata
 
 CRITERI_INCLUSI = None  # nella versione per ChatGPT qui ci sono i criteri predefiniti
+PORTALI_INCLUSI = None  # e qui l'elenco dei portali
 
 OGGI = datetime.date.today().isoformat()
 
@@ -84,6 +89,10 @@ FORME = {"SA": 15, "Succursale svizzera": 15, "Succursale estera": 15, "Ente di 
 GRUPPO = re.compile(r"\b(?:international|group|gruppo|groupe|europe|switzerland|suisse|schweiz|svizzera|global|worldwide)\b")
 PICCOLE = re.compile(r"\b(?:studio (?:medico|dentistico|legale|d architettura|di architettura|fisio\w*)|fisio\w*|farmacia|parrucch\w*|coiffeur|hair|estetic\w*|beauty|nails?|barber|bar|ristorante|osteria|pizzeria|grotto|trattoria|kebab|take away|garage|carrozzeria|autolavaggio|pittura|gessatura|idraulic\w*|sanitari|giardin(?:ier\w*|aggio)|piastrell\w*|ponteggi|immobiliare|immobiliari|immo|real estate|fiduciaria|pulizie|taxi|panetteria|macelleria|asilo nido|spitex)\b")
 # Una fondazione che dà soltanto aiuti in denaro non ha posti da offrire, anche se il settore è giusto
+# Un'agenzia di collocamento pubblica gli annunci di altre aziende: serve a chiunque cerchi. Chi presta personale di cura è un'altra cosa.
+AGENZIA = re.compile(r"\b(?:collocamento (?:privat|temporane|fisso|a tempo|professional|e (?:il |al |la )?(?:prestito|fornitura|selezione))|agenzia (?:privata )?(?:di collocamento|per il lavoro)|(?:prestito|fornitura|ricerca|selezione|collocamento|reclutamento|messa a disposizione)(?: \w+){0,3} (?:di|del|dei) (?:personale|quadri|dirigenti|manodopera)|personale (?:a|in) prestito|personalvermittl|personalverleih|arbeitsvermittl|placement (?:de|du) personnel|location de services)")
+NOME_AGENZIA = re.compile(r"^(?:manpower|adecco|randstad|gi group|ok ?job|careerplus|hays|robert half|michael page|page personnel|kelly services|interiman|synergie (?:suisse|sa|ag)|experis|flexsis|yellowshark|universal job|academic work|work selection|coople|rocken|nemensis)\b")
+NON_AGENZIE = ("Sanità e sociale", "Servizi alla persona", "Alimentare e bevande")
 AIUTI = re.compile(r"\b(?:erogazion\w*|erogare|elargi\w*|aiut\w* (?:finanziar|economic)\w*|finanziariamente|sussidi\w*|bors[ae] di studio|beneficenza|assegnazione)\b")
 GESTISCE = re.compile(r"\b(?:gesti\w*|condu(?:zione|rre)|eserci\w*|amministra\w*|cur[ae] (?:a domicilio|infermier\w*|medic\w*))\b")
 FILIALI = re.compile(r"\b(?:gruppo|group|consociate|affiliate|filiali|succursali|multinazional\w*)\b")
@@ -106,12 +115,20 @@ def preseleziona(cartella=".", quante=60, zitto=False):
     solo = filtri.get("solo_luoghi") is True
     # Un nome con la virgola ("Fondazione patrizia, Casa anziani, Losone") si cerca intero, gli altri anche senza forma giuridica
     segnalate = [(x, normale(x), "" if "," in x else nocciolo(x)) for x in filtri.get("aziende_segnalate") or [] if normale(x)]
+    f_agenzie = dove(cartella, "agenzie.csv")
+    autorizzate = {nocciolo(x["nome"]).replace(" ", "") for x in csv.DictReader(io.StringIO(f_agenzie.read_text(encoding="utf-8-sig")), delimiter=";")} if f_agenzie else set()
     e_segnalata = lambda nome: any(normale(nome) == intero or (corto and (nocciolo(nome) + " ").startswith(corto + " ")) for _, intero, corto in segnalate)
-    guidato = bool(preferiti or parole or segnalate)
     in_zona = lambda r: normale(r["comune"]) in luoghi
     if not preferiti and not parole:
         print("Attenzione: settori_preferiti e parole_attivita sono vuoti in ricerca.json. Compilali con l'assessment, altrimenti l'ordine è uguale per tutti.")
     attive = [r for r in righe if r.get("tipo", "operativa") not in ("in liquidazione", "uscita dal registro")]
+    # Anche le parole dei ruoli dicono dove cercare; quelle che stanno in più di un'azienda su cento ("progettazione") non distinguono niente
+    testi = [f' {normale(r["nome"])} {normale(r["attivita"])}' for r in attive]
+    dei_ruoli = [p for p in dict.fromkeys(normale(x) for y in filtri.get("famiglie") or [] for x in (y.get("titoli") or []) + (y.get("cerca") or [])) if len(p) >= 5]
+    for p in dei_ruoli:
+        if not any(p.startswith(q) and (q != p or q in parole) for q in parole + dei_ruoli) and 0 < sum(f" {p}" in t for t in testi) <= len(attive) / 100:
+            parole.append(p)
+    guidato = bool(preferiti or parole or segnalate)
     attive.sort(key=lambda r: (not in_zona(r), -len(r["attivita"])))  # tra sedi con lo stesso nome vince quella in zona
     sedi_qui = {}
     for r in attive:
@@ -124,7 +141,9 @@ def preseleziona(cartella=".", quante=60, zitto=False):
         if r["settore"] == "Previdenza e fondi" or (not segnalata and normale(r["settore"]) in esclusi):
             continue
         personale = "fondo di previdenza" in (r.get("indizi") or "")
-        if (r.get("tipo") or "operativa") != "operativa" and not segnalata and not personale:
+        dichiara = bool(AGENZIA.search(testo) or NOME_AGENZIA.search(nome))
+        agenzia = r["settore"] not in NON_AGENZIE and (dichiara or n.replace(" ", "") in autorizzate)  # molte hanno solo un recapito
+        if (r.get("tipo") or "operativa") != "operativa" and not segnalata and not personale and not agenzia:
             continue
         if solo and not segnalata and not in_zona(r):
             lontane += 1
@@ -134,11 +153,12 @@ def preseleziona(cartella=".", quante=60, zitto=False):
         viste.add(n)
         punti, dimensione, sedi = 0, FORME.get(r["forma"], 0), max(sedi_qui.get(n, 0), quanti(r, "sedi iscritte"))
         in_settore, trovate = normale(r["settore"]) in preferiti, [p for p in parole if f" {p}" in f" {nome} {testo}"]
-        affine = segnalata or in_settore or bool(trovate)
+        affine = segnalata or in_settore or bool(trovate) or agenzia
         for vale, quanto, motivo in (
             (segnalata, 60, "segnalata"),
             (in_settore, 45, "settore in linea"),
             (trovate, min(50, 20 + len(trovate) * 10), "attività: " + ", ".join(trovate[:3])),
+            (agenzia, 25, "agenzia: annunci di altre aziende" if dichiara else "agenzia: autorizzata dalla Confederazione"),
             (affine and in_zona(r), 10, "nella zona"),
             (affine and r.get("carriere"), 10, "ha una pagina lavora con noi"),
             (r["forma"] == "Fondazione" and AIUTI.search(testo) and not GESTISCE.search(testo), -40, "sembra dare solo aiuti in denaro"),
@@ -352,7 +372,7 @@ def punteggi(cartella=".", zitto=False):
     base = pathlib.Path(cartella)
     base = base / "ricerche" if (base / "ricerche").is_dir() else base
     (base / "Classifica.md").write_text(classifica(an, az, criteri), encoding="utf-8")
-    (base / "Cruscotto.html").write_text(cruscotto(an, az, criteri), encoding="utf-8")
+    (base / "Cruscotto.html").write_text(cruscotto(an, az, criteri, stato(carica(cartella))), encoding="utf-8")
     if not zitto:
         for w in [w for x in an + az for w in x["avvisi"]]:
             print("Attenzione: " + w)
@@ -361,6 +381,263 @@ def punteggi(cartella=".", zitto=False):
                 print(f'{titolo}: {x["punteggio"]:3} ({x["da"]}-{x["a"]}) {x["fascia"]}, {x["livello"]}  {x.get("nome") or x["titolo"] + " – " + x["azienda"]}  [dati certi {x["affidabilita"]}%]')
         print(f'Creati {base / "Classifica.md"} e {base / "Cruscotto.html"}')
     return an, az
+
+
+# ---------------------------------------------------------------- la ricerca degli annunci (stesse regole di lib/avanzamento.js)
+# Qui i portali li apre l'assistente: questo file tiene il conto di che cosa è stato letto e non lascia dire "finita" prima del tempo.
+
+POCHE = 4
+NOMI_PORTALI = re.compile(r"(?:jobup|jobs ch|jobscout24|jobcloud|jobagent|indeed)\Z")
+CODICE_LUNGO = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+
+
+def titolo_nudo(t):
+    t = re.sub(r"[0-9]{1,3}\s*(?:-|–|bis|a|to)?\s*[0-9]{0,3}\s*%", " ", str(t or ""))
+    return normale(re.sub(r"\((?:[a-z]{1,2}[/|, *]*){1,4}\)|\b[mfwhd](?:/[mfwhdx]){1,3}\b", " ", t, flags=re.I | re.A))
+
+
+def azienda_nuda(a):
+    n = re.sub(r"\s+", " ", re.sub(r"\b(?:sa|ag|sagl|gmbh|ltd|sarl|srl|spa|schweiz|suisse|svizzera|switzerland)\b", " ", normale(a))).strip()
+    return "" if NOMI_PORTALI.match(n) else n
+
+
+def chiavi(x):
+    """Due annunci sono lo stesso se coincide una di queste chiavi."""
+    link, uuid = str(x.get("link") or ""), None
+    if re.search(r"job(?:s|up|scout24)\.ch", link):
+        uuid = CODICE_LUNGO.search(link)
+    gemello, azienda = x.get("gemello") or (uuid[0].lower() if uuid else ""), azienda_nuda(x.get("azienda"))
+    return [k for k in (
+        gemello and "g" + gemello,
+        azienda and f"c{titolo_nudo(x.get('titolo'))}|{azienda}",
+        link and "l" + re.sub(r"^https?://(?:www\.)?|[?#].*\Z|/\Z", "", link).lower() + (re.sub(r"^[^?#]*", "", link) if re.search(r"[?#]", link) else ""),
+    ) if k]
+
+
+def codice(s):
+    n, t = int(hashlib.sha1(s.encode("utf-8")).hexdigest()[:10], 16), ""
+    while n:
+        n, r = divmod(n, 36)
+        t = "0123456789abcdefghijklmnopqrstuvwxyz"[r] + t
+    return t.rjust(8, "0")
+
+
+INTERE = {"intern", "sales", "store", "advisor"}  # valgono solo intere: "intern" non è "internazionale"
+
+
+def contiene(testo, parole):
+    return any((f" {p} " if len(p) <= 4 or p in INTERE else f" {p}") in f" {testo} " for p in parole)
+
+
+def famiglie(filtri):
+    return [x for x in filtri.get("famiglie") or [] if x and x.get("nome") and x.get("cerca")]
+
+
+def carica(cartella):
+    v = leggi(cartella, "annunci.json", [])
+    return {"filtri": leggi(cartella, "ricerca.json", {}), "copertura": leggi(cartella, "copertura.json", None), "trovati": leggi(cartella, "trovati.json", {}),
+            "esiti": {"annunci": {}, "aperti": {}, "aggiunti": {}, **leggi(cartella, "esiti.json", {})}, "valutati": v if isinstance(v, list) else v.get("annunci") or []}
+
+
+def coda(tutto):
+    """Ogni annuncio trovato con il suo stato; "da" sono quelli che nessuno ha ancora guardato, dal più vicino ai ruoli cercati."""
+    f, es = tutto["filtri"], tutto["esiti"]
+    ruoli = [p for p in map(normale, [*(f.get("parole_ruolo") or []), *(p for x in famiglie(f) for p in [*(x.get("titoli") or []), *x["cerca"]])]) if p]
+    escluse = [p for p in map(normale, f.get("parole_escluse") or []) if p]
+    noti = {k for v in tutto["valutati"] for k in chiavi(v)}
+    da, conto = [], {"valutate": 0, "scartate": 0, "parola": 0}
+    insieme = {**tutto["trovati"], **es["aggiunti"]}
+    for i, a in insieme.items():
+        t = titolo_nudo(a.get("titolo"))
+        vicino = contiene(t, ruoli)
+        if any(k in noti for k in chiavi(a)):
+            conto["valutate"] += 1
+        elif es["annunci"].get(i):
+            conto["scartate"] += 1
+        elif not vicino and any(contiene(t, [p]) for p in escluse):
+            conto["parola"] += 1
+        else:
+            da.append({"id": i, **a, "inLinea": vicino})
+    da.sort(key=lambda x: str(x.get("data") or ""), reverse=True)
+    da.sort(key=lambda x: (not x["inLinea"], -len(x.get("parole") or [])))
+    return {"da": da, "totale": len(insieme), **conto}
+
+
+def stato(tutto):
+    f, c, aperti = tutto["filtri"], tutto["copertura"], tutto["esiti"]["aperti"]
+    if not c:
+        return None
+    manca, non_letti, fam = [], [], famiglie(f)
+    vale = lambda x: bool(x) and (x.get("giro") == c["giro"] or bool(x.get("sempre")))
+    if len(fam) < POCHE and not f.get("poche_famiglie_perche"):
+        manca.append(f'famiglie di ruoli: ce ne sono {len(fam)}, ne servono almeno {POCHE} (o il motivo in "poche_famiglie_perche")')
+    quota, fatti = 0, 0
+    for i, p in c["portali"].items():
+        e = aperti.get(i)
+        if vale(e):
+            quota, fatti = quota + 1, fatti + 1
+            if e["esito"] == "non letto":
+                non_letti.append({"nome": p["nome"], "perche": e["perche"]})
+            elif e.get("perche"):
+                non_letti.append({"nome": p["nome"], "perche": 'letto in parte: ' + re.sub(r"^in parte:\s*", "", e["perche"], flags=re.I)})
+            continue
+        if p["modo"] == "browser":
+            manca.append(f'{p["nome"]}: da aprire nel browser ({p["perche"]})')
+            continue
+        r = list(p["ricerche"].values())
+        buone = [x for x in r if x.get("fatto")]
+        somma = 0
+        for x in r:
+            somma += 1 if x.get("fatto") else min(0.95, x["lette"] / x["pagine"]) if x.get("pagine") else 0
+        quota += somma / len(r) if r else 0
+        if r and len(buone) == len(r) and not any(x.get("tronca") for x in buone) and any(x.get("annunci") for x in r):
+            fatti += 1
+            if p.get("parziale"):
+                non_letti.append({"nome": p["nome"], "perche": p["parziale"]})
+        elif c.get("fine"):
+            male = [x for x in r if not x.get("fatto")]
+            come = (male[0].get("errore") if male else None) or ("troppe pagine: servono parole più precise" if any(x.get("tronca") for x in r) else "nessun annuncio trovato, la pagina potrebbe essere cambiata")
+            manca.append(f'{p["nome"]}: {("non letto" if len(r) == 1 else f"{len(male)} ricerche su {len(r)} non lette") if male else "lettura da controllare"} ({come})')
+    s, k = c.get("siti") or {}, c.get("carriere") or {}
+    n = lambda x, chiave: x.get(chiave) or 0
+    tutte = aperti.get("carriere")
+    pagine = k.get("da_aprire") or []
+    da_aprire = [x for x in pagine if not vale(aperti.get(x["id"])) and not vale(tutte)]
+    if c.get("fine") and n(s, "totale") > n(s, "fatte"):
+        manca.append(f'siti delle aziende: {s["totale"] - n(s, "fatte")} ancora da cercare')
+    if s.get("limite"):
+        non_letti.append({"nome": "Aziende", "perche": f'cercato il sito delle prime {s["totale"]} su {s["tutte"]}, per tua scelta'})
+    if s.get("mute"):
+        non_letti.append({"nome": "Siti delle aziende", "perche": f'{s["mute"]} non hanno risposto nemmeno al secondo tentativo'})
+    if s.get("agenzie_fuori"):
+        non_letti.append({"nome": "Agenzie del personale", "perche": f'{len(s["agenzie_fuori"])} autorizzate ma assenti dal censimento, da cercare a mano: {", ".join(s["agenzie_fuori"])}'})
+    if s.get("agenzie_errore"):
+        non_letti.append({"nome": "Agenzie del personale", "perche": s["agenzie_errore"]})
+    if s.get("vietate"):
+        non_letti.append({"nome": "Siti delle aziende", "perche": f'{s["vietate"]} non accettano la lettura automatica'})
+    if s.get("assente"):
+        non_letti.append({"nome": "Aziende del territorio", "perche": s["assente"]})
+    if s.get("manca"):
+        manca.append('aziende del territorio: manca il censimento (territorio.md), oppure il motivo in "senza_censimento_perche"')
+    if c.get("fine") and n(k, "totale") > n(k, "lette"):
+        manca.append(f'pagine "lavora con noi": {k["totale"] - n(k, "lette")} non ancora lette')
+    if da_aprire:
+        manca.append(f"pagine di aziende da aprire a mano: {len(da_aprire)} (elenco: --da-aprire)")
+    for x in pagine:
+        e = aperti.get(x["id"]) or tutte
+        if vale(e) and e["esito"] == "non letto":
+            non_letti.append({"nome": x["nome"], "perche": e["perche"]})
+    non_letti += k.get("non_lette") or []
+    q = coda(tutto)
+    if q["da"]:
+        manca.append(f'annunci da guardare: {len(q["da"])} su {q["totale"]}')
+    if not c.get("fine"):
+        manca.insert(0, "lettura automatica non conclusa")
+    fasi = []
+    for nome, fatte, totale, peso, q_ in (("Portali", fatti, len(c["portali"]), 60, quota / len(c["portali"]) if c["portali"] else 0), ("Siti delle aziende", n(s, "fatte"), n(s, "totale"), n(s, "totale") / 40, None),
+                                          ('Pagine "lavora con noi"', n(k, "lette"), n(k, "totale"), n(k, "totale") / 20, None), ("Annunci guardati", q["totale"] - len(q["da"]), q["totale"], 45, None)):
+        if totale or not c.get("fine"):
+            fasi.append({"nome": nome, "fatte": fatte, "totale": totale, "peso": peso, "quota": q_ if q_ is not None else fatte / totale if totale else 0})
+    parti = 0
+    for x in fasi:
+        parti += x["quota"] * x["peso"]
+    perc = 100 if not manca else min(99, math.floor(parti / sum(x["peso"] for x in fasi) * 100)) if fasi else 0
+    return {"giro": c["giro"], "fine": c.get("fine"), "finita": not manca, "perc": perc, "fasi": fasi, "manca": manca, "nonLetti": non_letti, "valutate": q["valutate"], "famiglie": [x["nome"] for x in fam]}
+
+
+def riga(s):
+    n = tondo(s["perc"] / 100 * 24)
+    return f'{"█" * n}{"░" * (24 - n)} {s["perc"]}%  ' + " · ".join(f'{x["nome"]} {x["fatte"]}/{x["totale"]}' for x in s["fasi"])
+
+
+def portali_della_zona(cartella, filtri):
+    paese = filtri.get("portali_paese") or "svizzera"
+    vicino = pathlib.Path(__file__).resolve().parent / "portali" / f"{paese}.json"
+    tutti = json.loads(vicino.read_text(encoding="utf-8"))["portali"] if vicino.exists() else json.loads(PORTALI_INCLUSI)["portali"] if PORTALI_INCLUSI and paese == "svizzera" else []
+    tutti = tutti + (leggi(cartella, "portali.json", {}).get("portali") or [])
+    cantoni, esclusi = filtri.get("cantoni") or [], filtri.get("portali_esclusi") or {}
+    return [p for p in tutti if p["id"] not in esclusi and (not p.get("cantoni") or not cantoni or set(p["cantoni"]) & set(cantoni))]
+
+
+def ricerca(o):
+    """Tiene il conto della ricerca. Esce con errore finché manca qualcosa."""
+    dati = (dove(o.cartella, "ricerca.json") or pathlib.Path(o.cartella) / "ricerca.json").parent
+    adesso, tutto = datetime.datetime.now(), carica(o.cartella)
+    f, c, es = tutto["filtri"], tutto["copertura"], tutto["esiti"]
+    ids = [x for x in re.split(r"[\s,;]+", o.letto or o.non_letto or o.scarta or "") if x]
+    motivo = (o.perche or "").strip()
+
+    def scrivi(nome, x):
+        (dati / nome).write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    if o.nuova or not c:
+        if len(famiglie(f)) < POCHE and not f.get("poche_famiglie_perche"):
+            raise SystemExit(f'In ricerca.json servono almeno {POCHE} famiglie di ruoli: "famiglie": [{{ "nome": "...", "cerca": ["parola", ...], "titoli": ["pezzo di titolo", ...] }}], prese da tutto il profilo e dal portfolio. Oppure scrivi il motivo in "poche_famiglie_perche".')
+        elenco = portali_della_zona(o.cartella, f)
+        if not elenco:
+            raise SystemExit('Nessun portale: elencali in portali.json, {"portali": [{"id": "...", "nome": "...", "browser": "https://...", "perche": "si apre a mano"}]}.')
+        if not f.get("cantoni"):
+            print('Attenzione: "cantoni" è vuoto in ricerca.json, l\'elenco comprende i portali di tutte le regioni.')
+        aziende = leggi(o.cartella, "aziende.json", [])
+        aziende = aziende if isinstance(aziende, list) else aziende.get("aziende") or []
+        c = {"giro": adesso.isoformat()[:16], "fine": adesso.isoformat(), "cantoni": f.get("cantoni") or [], "famiglie": [x["nome"] for x in famiglie(f)], "esclusi": f.get("portali_esclusi") or {},
+             "portali": {p["id"]: {"nome": p["nome"], "tipo": p.get("tipo"), "modo": "browser", "perche": p.get("perche") or "si legge con la ricerca web, fino all'ultima pagina", "url": p.get("browser") or p.get("sito") or p.get("url") or re.sub(r"(https?://[^/]+).*", r"\1", p.get("cerca") or "")} for p in elenco},
+             "siti": {"assente": "aperte solo le pagine delle aziende valutate: qui la lettura automatica di tutte le altre non c'è"},
+             "carriere": {"da_aprire": [{"id": codice(x["carriere"]), "nome": x["nome"], "url": x["carriere"], "motivo": "azienda valutata"} for x in aziende if x.get("carriere")]}}
+        scrivi("copertura.json", c)
+        tutto = {**tutto, "copertura": c}
+    if o.letto or o.non_letto:
+        if o.non_letto and len(motivo) < 8:
+            raise SystemExit('Serve il motivo, in parole che la persona capisca: --perche "..."')
+        noti = {*c["portali"], "carriere", *(x["id"] for x in c["carriere"].get("da_aprire") or [])}
+        for i in ids:
+            if i not in noti:
+                raise SystemExit(f'"{i}" non è tra i portali o le pagine di questa ricerca: guarda --da-aprire.')
+            es["aperti"][i] = {"esito": "letto" if o.letto else "non letto", "perche": motivo, "giro": c["giro"], "quando": OGGI, **({"sempre": True} if o.sempre else {})}
+        if o.annunci:
+            base = {**tutto["trovati"], **es["aggiunti"]}
+            per, nuovi = {k: i for i, x in base.items() for k in chiavi(x)}, 0
+            for x in json.loads(pathlib.Path(o.annunci).read_text(encoding="utf-8-sig")):
+                if not x.get("titolo") or not x.get("link"):
+                    continue
+                gia = next((per[k] for k in chiavi(x) if k in per), None)
+                i = gia or codice(chiavi(x)[0])
+                if not gia:
+                    base[i] = es["aggiunti"][i] = {"titolo": str(x["titolo"])[:180], **{k: x.get(k) or "" for k in ("azienda", "luogo", "link", "data")}, "dal": OGGI, "fonti": [], "parole": []}
+                    nuovi += 1
+                if ids[0] not in base[i]["fonti"]:
+                    base[i]["fonti"].append(ids[0])
+                per.update({k: i for k in chiavi(x)})
+            print(f"Annunci nuovi: {nuovi}.")
+    if o.scarta:
+        if not motivo:
+            raise SystemExit('Serve un motivo: --perche "..."')
+        for i in ids:
+            if i not in tutto["trovati"] and i not in es["aggiunti"]:
+                raise SystemExit(f"Nessun annuncio con il codice {i}.")
+            es["annunci"][i] = motivo
+    if ids:
+        es["aggiornato"] = int(adesso.timestamp() * 1000)
+        scrivi("esiti.json", es)
+    s = stato(tutto)
+    if o.da_guardare:
+        for x in coda(tutto)["da"][:o.quante]:
+            print(f'{x["id"]} {"*" if x["inLinea"] else " "} {x["titolo"]} | {x.get("azienda")} | {x.get("luogo")} | {x.get("link")}')
+    elif o.da_aprire:
+        fatto = lambda i: any(e and (e["giro"] == c["giro"] or e.get("sempre")) for e in (es["aperti"].get(i),))
+        for i, p in c["portali"].items():
+            if p["modo"] == "browser" and not fatto(i):
+                print(f'{i} | {p["nome"]} | {p["url"]} | {p["perche"]}')
+        for x in c["carriere"].get("da_aprire") or []:
+            if not fatto(x["id"]) and not fatto("carriere"):
+                print(f'{x["id"]} | {x["nome"]} | {x["url"]} | {x["motivo"]}')
+    print(riga(s))
+    if s["nonLetti"]:
+        print("Non letti, con il motivo:\n" + "\n".join(f'  - {x["nome"]}: {x["perche"]}' for x in s["nonLetti"]))
+    if not s["finita"]:
+        raise SystemExit("NON è finita. Manca:\n" + "\n".join("  - " + x for x in s["manca"]))
+    print("Ricerca completa: tutto quello che si poteva leggere è stato letto, e ogni annuncio ha un esito.")
+
 
 
 def nome_di(x):
@@ -395,7 +672,17 @@ details{background:var(--c);border:1px solid var(--l);border-radius:10px;margin-
 .legenda{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;padding:0;list-style:none;font-size:13px}@media(max-width:600px){summary{grid-template-columns:60px minmax(0,1fr)}summary>:last-child{grid-column:2}}"""
 
 
-def cruscotto(an, az, criteri):
+def fascia_ricerca(s):
+    if not s:
+        return ""
+    e = lambda x: html.escape(str(x))
+    sbarra = lambda q: f'<span class="barra"><i style="width:{q * 100:.0f}%"></i></span>'
+    tendina = lambda titolo, voci: f'<details><summary><span>{len(voci)}</span><span>{titolo}</span></summary><ul class="corpo">{"".join(f"<li>{e(v)}</li>" for v in voci)}</ul></details>' if voci else ""
+    fasi = "".join(f'<li>{e(x["nome"])}: <b>{x["fatte"]} di {x["totale"]}</b> {sbarra(x["quota"])}</li>' for x in s["fasi"])
+    return f'<h2>{"Ricerca completa" if s["finita"] else "Ricerca in corso"}: {s["perc"]}%</h2><ul class="legenda">{fasi}</ul>' + tendina("Che cosa manca", s["manca"]) + tendina("Non letti, e perché", [f'{x["nome"]}: {x["perche"]}' for x in s["nonLetti"]])
+
+
+def cruscotto(an, az, criteri, avanzamento=None):
     e = lambda s: html.escape(str(s or ""), quote=True)
     a = lambda t, u: f'<a href="{e(u)}" target="_blank" rel="noopener noreferrer">{e(t)}</a>' if re.match(r"https?://", u or "") else ""
 
@@ -414,7 +701,7 @@ def cruscotto(an, az, criteri):
         legenda = "".join(f'<li><b>{max(1, l["da"])}–{livelli[i - 1]["da"] - 1 if i else 100}</b> {e(l["nome"])}</li>' for i, l in reversed(list(enumerate(livelli))))
         return f'<h2>{titolo} ({len(lista)})</h2><ul class="legenda">{legenda}</ul>' + ("".join(map(scheda, lista)) or '<p class="q">Ancora nessuno.</p>')
 
-    return f'<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cruscotto della ricerca</title><style>{STILE}</style></head><body><h1>Cruscotto della ricerca</h1><small>Aggiornato il {".".join(reversed(OGGI.split("-")))}. Apri una riga per vedere i voti che compongono il punteggio.</small>{parte("Annunci", an, criteri["annunci"])}{parte("Aziende", az, criteri["aziende"])}</body></html>'
+    return f'<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cruscotto della ricerca</title><style>{STILE}</style></head><body><h1>Cruscotto della ricerca</h1><small>Aggiornato il {".".join(reversed(OGGI.split("-")))}. Apri una riga per vedere i voti che compongono il punteggio.</small>{fascia_ricerca(avanzamento)}{parte("Annunci", an, criteri["annunci"])}{parte("Aziende", az, criteri["aziende"])}</body></html>'
 
 
 # ---------------------------------------------------------------- CV e lettere in Word (stessa impaginazione del generatore in cv/)
@@ -671,14 +958,20 @@ def lettera(dati, uscita="."):
 
 if __name__ == "__main__":
     x = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    x.add_argument("comando", choices=["preseleziona", "punteggi", "cv", "lettera", "criteri"])
+    x.add_argument("comando", choices=["preseleziona", "punteggi", "ricerca", "cv", "lettera", "criteri"])
     x.add_argument("file", nargs="?", help="il file .json di cv o lettera")
     x.add_argument("--cartella", default=".")
     x.add_argument("--uscita", default=".")
     x.add_argument("--quante", type=int, default=60)
+    for nome in ("--letto", "--non-letto", "--annunci", "--scarta", "--perche"):
+        x.add_argument(nome)
+    for nome in ("--nuova", "--da-aprire", "--da-guardare", "--sempre"):
+        x.add_argument(nome, action="store_true")
     o = x.parse_args()
     if o.comando == "preseleziona":
         preseleziona(o.cartella, o.quante)
+    elif o.comando == "ricerca":
+        ricerca(o)
     elif o.comando == "punteggi":
         punteggi(o.cartella)
     elif o.comando == "criteri":

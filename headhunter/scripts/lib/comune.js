@@ -42,6 +42,18 @@ function leggiCsvTesto(testo, sep = ",") {
   if (!testa) return [];
   return corpo.filter((r) => r.length > 1 || r[0]).map((r) => Object.fromEntries(testa.map((t, i) => [t, r[i] ?? ""])));
 }
+// Su Windows un file aperto in Excel, o letto in quel momento da un altro programma, non si può sostituire: si riprova per qualche secondo.
+const attesa = new Int32Array(new SharedArrayBuffer(4));
+function sostituisci(tmp, file, prove = 25) {
+  for (let i = 1; ; i++) {
+    try { return fs.renameSync(tmp, file); } catch (e) {
+      if (!["EPERM", "EACCES", "EBUSY"].includes(e.code)) throw e;
+      if (i >= prove) throw Object.assign(new Error(`Non riesco a salvare ${file}: è aperto in un altro programma (Excel?). Chiudilo.`), { code: "APERTO" });
+      Atomics.wait(attesa, 0, 0, 200);
+    }
+  }
+}
+
 const leggiCsv = (file) => leggiCsvTesto(fs.readFileSync(file, "utf8"), ";");
 
 // Separatore ";" e BOM: Excel in italiano, tedesco e francese lo apre correttamente con un doppio clic.
@@ -54,7 +66,7 @@ function scriviCsv(file, righe, colonne) {
   const testo = "\ufeff" + [colonne.join(";"), ...righe.map((r) => colonne.map((c) => cella(r[c])).join(";"))].join("\r\n") + "\r\n";
   const tmp = file + ".tmp";
   fs.writeFileSync(tmp, testo);
-  fs.renameSync(tmp, file);
+  sostituisci(tmp, file);
 }
 
 // Le colonne di censimento.csv. "indizi" arriva dai territori già pronti, dove il registro completo non c'è (vedi territorio_pronto.js)
@@ -70,7 +82,8 @@ function leggiCensimento(dati) {
   const righe = leggiCsv(grande), per = new Map(siti.map((r) => [chiave(r), r]));
   for (const r of righe) { // vince il controllo più recente; a parità di data vale censimento.csv, dove si corregge a mano
     const s = per.get(chiave(r));
-    if (s && (s.controllato_il || "") > (r.controllato_il || "")) for (const c of COLONNE_SITI.slice(5)) r[c] = s[c] || (c === "note" ? r[c] : "") || "";
+    const mano = (x) => x?.stato_carriere === "aggiunta a mano"; // un indirizzo messo a mano vale sempre, in qualunque dei due file sia
+    if (s && !mano(r) && (mano(s) || (s.controllato_il || "") > (r.controllato_il || ""))) for (const c of COLONNE_SITI.slice(5)) r[c] = s[c] || (c === "note" ? r[c] : "") || "";
   }
   return { righe, completo: true };
 }
@@ -85,7 +98,7 @@ const leggiJson = (file, predefinito) => (fs.existsSync(file) ? JSON.parse(fs.re
 function scriviJson(file, dati) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file + ".tmp", JSON.stringify(dati, null, 2) + "\n");
-  fs.renameSync(file + ".tmp", file);
+  sostituisci(file + ".tmp", file);
 }
 
 // ---------- testi ----------
@@ -219,7 +232,7 @@ async function leggi(url, { timeout = 12000, massimo = 3e6, ...opzioni } = {}) {
     const charset = (/charset=["']?([\w-]+)/i.exec(tipo) || /<meta[^>]+charset=["']?([\w-]+)/i.exec(inizio) || [])[1] || "utf-8";
     let testo;
     try { testo = new TextDecoder(charset).decode(buffer); } catch { testo = buffer.toString("utf8"); }
-    return { ok: res.ok, stato: res.status, url, tipo, testo };
+    return { ok: res.ok, stato: res.status, url, tipo, testo, sessione: (res.headers.getSetCookie?.() || []).map((x) => x.split(";")[0]).join("; ") };
   })();
   lettura.catch(() => {});
   try { return await entro(timeout, lettura); } catch (e) { stop.abort(); throw e; }
@@ -227,11 +240,11 @@ async function leggi(url, { timeout = 12000, massimo = 3e6, ...opzioni } = {}) {
 
 // robots.txt: una lettura per sito. true = si può leggere (anche se il file manca), false = no, null = il sito non risponde.
 const robotsCache = new Map();
-async function permesso(url) {
+async function permesso(url, timeout = 4000) {
   const u = new URL(url);
   if (!robotsCache.has(u.origin)) robotsCache.set(u.origin, (async () => {
     try {
-      const r = await scarica(u.origin + "/robots.txt", { timeout: 4000, massimo: 3e5 });
+      const r = await scarica(u.origin + "/robots.txt", { timeout, massimo: 3e5 });
       if (!r.ok || /<html/i.test(r.testo.slice(0, 500))) return [];
       const regole = [];
       let vale = false, inIntestazione = false;
@@ -252,7 +265,7 @@ async function permesso(url) {
     } catch (e) { return eRete(e) ? null : []; }
   })());
   const regole = await robotsCache.get(u.origin);
-  if (!regole) return null;
+  if (!regole) { robotsCache.delete(u.origin); return null; } // un silenzio non si ricorda: la prossima volta si richiede
   const percorso = u.pathname + u.search;
   let scelta = null;
   for (const r of regole) {
@@ -270,4 +283,14 @@ async function inParallelo(elementi, n, fn) {
   }));
 }
 
-module.exports = { COLONNE_CENSIMENTO, argomenti, attendi, collegamenti, decodifica, eRete, entro, imposta, inParallelo, leggiCensimento, leggiCsv, leggiCsvTesto, leggiJson, normale, oggi, permesso, risponde, salvaSiti, scarica, scriviCsv, scriviJson, testoDaHtml };
+// Una cartella nata prima di ricerca.js ha ancora il protocollo che si fermava all'ultima settimana e a pochi portali: si riconosce perché non la nomina
+function protocolloVecchio(spazio) {
+  const file = path.join(spazio, "ricerche", "Scansione_annunci.md");
+  if (!fs.existsSync(file) || /ricerca\.js(?!on)/.test(fs.readFileSync(file, "utf8"))) return ""; // non ricerca.json, che c'era già
+  return `ricerche/Scansione_annunci.md viene da una versione precedente e legge solo una parte del mercato. Riscrivilo dal modello ${path.join(__dirname, "..", "..", "assets", "spazio", "ricerche", "Scansione_annunci.md")}, tenendo i dati della persona, poi lancia ricerca.js.`;
+}
+
+// "Rossi & Co. SA, succursale di Lugano" -> "rossi co"
+const nocciolo = (nome) => normale(nome.replace(/,.*$/, "").replace(/\b(?:in liquidazione|succursale.*|zweigniederlassung.*)$/i, "")).replace(/\b(?:sa|ag|sagl|gmbh|ltd|sarl|srl|spa)\b/g, " ").replace(/\s+/g, " ").trim();
+
+module.exports = { protocolloVecchio, nocciolo, COLONNE_CENSIMENTO, argomenti, attendi, collegamenti, decodifica, eRete, entro, imposta, inParallelo, leggiCensimento, leggiCsv, leggiCsvTesto, leggiJson, normale, oggi, permesso, risponde, salvaSiti, scarica, scriviCsv, scriviJson, testoDaHtml };

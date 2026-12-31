@@ -3,7 +3,7 @@
 Lista per la scansione degli annunci (`ricerche/Scansione_annunci.md`), costruita con il metodo della fase 5 della skill `headhunter`.
 
 - **Classifica delle aziende, da 1 a 100, con tutti i voti:** `Cruscotto.html` (nel browser) o `Classifica.md`. I dati stanno in `dati/aziende.json`.
-- **Priorità 1** (70 o più): controllo settimanale. **Priorità 2** (55-69): ogni due settimane. **Da osservare** (40-54): solo giro automatico.
+- **Priorità 1** (70 o più): si seguono da vicino e si cerca un contatto. **Priorità 2** (55-69) e **da osservare** (40-54): bastano i loro annunci.
 - **Tutte le aziende della regione,** con attività, sito e pagina "lavora con noi": `dati/censimento.csv` (solo su questo computer); quelle già controllate stanno in `dati/siti.csv`, che va in Git.
 - **(verificare):** presenza in regione o della funzione da confermare alla prima scansione.
 
@@ -13,7 +13,9 @@ Quando una sessione trova la pagina carriere ufficiale di un'azienda, **scrive i
 
 ## 1. Portali e fonti
 
-| Portale | Note |
+I portali della zona li legge `ricerca.js`, e il cruscotto dice quali non ha potuto leggere. Qui solo ciò che non sta su un portale: agenzie, concorsi comunali, giornali, newsletter.
+
+| Fonte | Note |
 |---|---|
 | | |
 
@@ -30,10 +32,8 @@ Punteggi e link sono nella classifica. Qui una lettura per settore.
 
 ## 3. Frequenza
 
-- **<giorni>:** portali (sezione 1).
-- **A ogni scansione:** giro automatico su tutte le pagine "lavora con noi" trovate (`giro_carriere.js`).
-- **Una volta a settimana:** a mano, le aziende con priorità 1 che il giro non riesce a leggere.
-- **Ogni due settimane:** lo stesso per la priorità 2.
+- **<giorni>:** la ricerca completa (`Scansione_annunci.md`): portali, siti delle aziende e pagine "lavora con noi".
+- **Una volta a settimana:** a mano, le fonti della sezione 1.
 - **Una volta al mese:** aggiornamento del censimento (`censimento.js`).
 
 ---

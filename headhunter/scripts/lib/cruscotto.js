@@ -1,5 +1,6 @@
 // La pagina HTML con classifiche, criteri aperti uno per uno e quadro del territorio. Un file solo, senza rete.
 // I testi arrivano dal web (nomi, descrizioni, annunci): tutto passa da e() e i link solo se http(s).
+const fascia = require("./fascia");
 const { conMinuti } = require("./luoghi");
 const e = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sicuro = (u) => (/^https?:\/\//i.test(u || "") ? e(u) : "");
@@ -226,18 +227,26 @@ for(const d of document.querySelectorAll('[data-richiesta]')){
     copia.textContent=ok?'Copiata':'Copia non riuscita';setTimeout(()=>{copia.textContent='Copia la richiesta'},2500)};
 }`;
 
-module.exports = ({ az, an, censimento, completo, criteri, data: giorno, distanze, misura }) => {
+// Ogni annuncio visto, con il suo esito: chi cerca può controllare anche ciò che è stato lasciato, e perché
+function trovati(lista) {
+  const righe = lista.map((x) => `<tr${Number.isFinite(x.minuti) ? ` data-min="${x.minuti}"` : ""}><td>${a(x.titolo, x.link)}</td><td>${e(x.azienda)}</td><td>${e(x.luogo || (x.zona ? "in zona" : "da verificare"))}${x.sede ? "<br><small>sede dell'azienda: il posto può essere altrove</small>" : ""}${x.oltre ? `<br><small>poco oltre il limite: ${x.oltre} min</small>` : ""}</td><td class="num">${e(data(x.data))}</td><td>${e(x.esito)}</td><td class="prova">${e(x.fonti.join(", "))}</td></tr>`);
+  return `<p class="nota">Tutto quello che la ricerca ha trovato nella zona, anche ciò che è stato lasciato. Se vedi un annuncio che ti interessa e qui risulta lasciato, dillo a Claude: si rivaluta.</p><div class="filtri"><label>Cerca <input type="search" data-tabella="tabella-trovati" placeholder="titolo, azienda, luogo, esito"></label><output></output></div><div class="scorri alta"><table id="tabella-trovati"><thead><tr><th>Ruolo</th><th>Azienda</th><th>Luogo</th><th>Data</th><th>Esito</th><th>Dove</th></tr></thead><tbody>${righe.join("")}</tbody></table></div>`;
+}
+
+module.exports = ({ az, an, censimento, completo, criteri, data: giorno, distanze, misura, ricerca, visti, creato }) => {
   const schede = [
     ["annunci", `Annunci (${an.length})`, elenco(an, "annunci", criteri.annunci, "Nessun annuncio valutato: arriveranno con la prima scansione.", distanze)],
     ["aziende", `Aziende (${az.length})`, elenco(az, "aziende", criteri.aziende, "Nessuna azienda valutata: si parte dal censimento del territorio.", distanze)],
+    ...(visti && visti.length ? [["trovati", `Trovati (${migliaia(visti.length)})`, trovati(visti)]] : []),
     ["territorio", "Territorio", territorio(censimento, completo, misura)],
     ["metodo", "Come si calcola", metodo(criteri)],
   ];
-  const prima = an.length ? "annunci" : az.length ? "aziende" : "territorio";
+  const prima = an.length ? "annunci" : visti && visti.length ? "trovati" : az.length ? "aziende" : "territorio";
   return `<!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cruscotto della ricerca</title><style>${STILE}</style></head>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cruscotto della ricerca</title><style>${STILE}
+${fascia.STILE}</style></head>
 <body><header><h1>Cruscotto della ricerca</h1><small>Aggiornato il ${e(data(giorno))}. Punteggi da 1 a 100; clicca una riga per vedere i voti che lo compongono.</small></header>
-<main><nav role="tablist">${schede.map(([id, t]) => `<button role="tab" data-scheda="${id}" aria-controls="${id}" aria-selected="${id === prima}">${e(t)}</button>`).join("")}</nav>
-${viaggio(distanze)}${schede.map(([id, , html]) => `<section id="${id}" role="tabpanel"${id === prima ? "" : " hidden"}>${html}</section>`).join("\n")}</main><footer></footer><script>${CODICE}</script></body></html>
+<main>${fascia.html(ricerca, creato)}<nav role="tablist">${schede.map(([id, t]) => `<button role="tab" data-scheda="${id}" aria-controls="${id}" aria-selected="${id === prima}">${e(t)}</button>`).join("")}</nav>
+${viaggio(distanze)}${schede.map(([id, , html]) => `<section id="${id}" role="tabpanel"${id === prima ? "" : " hidden"}>${html}</section>`).join("\n")}</main><footer></footer><script>${CODICE}${fascia.CODICE}</script></body></html>
 `;
 };

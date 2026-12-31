@@ -99,7 +99,10 @@ ${PARTI.map(([t, corpo], i) => `\n\n${"=".repeat(80)}\nPARTE ${i + 1}. ${t}\n${"
 const py = leggi("headhunter", "scripts", "headhunter.py");
 const segno = "CRITERI_INCLUSI = None  # nella versione per ChatGPT qui ci sono i criteri predefiniti";
 if (!py.includes(segno)) throw new Error("headhunter.py: manca il punto dove inserire i criteri");
-const testoCriteri = JSON.stringify(criteri);
+const segnoPortali = "PORTALI_INCLUSI = None  # e qui l'elenco dei portali";
+if (!py.includes(segnoPortali)) throw new Error("headhunter.py: manca il punto dove inserire i portali");
+const testoCriteri = JSON.stringify(criteri), testoPortali = JSON.stringify(JSON.parse(leggi("headhunter", "scripts", "portali", "svizzera.json")).portali.map(({ id, nome, tipo, cantoni, sito, url, cerca, browser, perche }) => ({ id, nome, tipo, cantoni, url: sito || url || (cerca && new URL(cerca).origin), browser, perche })));
+if (testoPortali.includes("'''") || testoPortali.includes("\\")) throw new Error("svizzera.json: caratteri da controllare");
 if (testoCriteri.includes("'''") || testoCriteri.includes("\\")) throw new Error("criteri.json: caratteri da controllare");
 const istruzioni = leggi("chatgpt", "istruzioni.md").trim();
 if (istruzioni.length > 7500) throw new Error(`istruzioni.md è troppo lungo: ${istruzioni.length} caratteri`);
@@ -107,7 +110,7 @@ return [
   ["LEGGIMI.txt", "1. Crea un progetto in ChatGPT.\n2. Impostazioni del progetto > Istruzioni: incolla tutto il testo di 1_istruzioni_da_incollare.txt\n3. File del progetto: carica metodo.md, headhunter.py e aziende_ticino.csv (solo per il Ticino).\n4. Aggiungi il tuo CV e scrivi: Voglio iniziare una ricerca di lavoro.\n\nGuida completa: https://github.com/paolo-nobile/headhunter-skill/tree/main/chatgpt\n"],
   ["1_istruzioni_da_incollare.txt", "\ufeff" + istruzioni + "\n"],
   ["metodo.md", metodo],
-  ["headhunter.py", py.replace(segno, () => `CRITERI_INCLUSI = r'''${testoCriteri}'''`)],
+  ["headhunter.py", py.replace(segno, () => `CRITERI_INCLUSI = r'''${testoCriteri}'''`).replace(segnoPortali, () => `PORTALI_INCLUSI = r'''{"portali":${testoPortali}}'''`)],
   ["aziende_ticino.csv", testo(path.join(radice, "dati", "ticino", "aziende.csv"))],
 ];
 }

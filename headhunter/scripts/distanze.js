@@ -1,5 +1,6 @@
 // Quanti minuti di viaggio ci sono da dove abita la persona a ogni comune svizzero. Serve allo slider del cruscotto e a scegliere i cantoni da censire.
 // Uso: node distanze.js --da "Berna" --minuti 45 [--cartella <spazio>]
+//      node distanze.js --da "Berna" --km 50 ...                       per chi ragiona in chilometri, in linea d'aria
 //      node distanze.js --da 3011 ...                                   con il codice postale, più preciso in una città grande
 //      node distanze.js --da "Como" --coordinate "45.81,9.08" ...       per chi abita oltre confine (latitudine, longitudine del comune)
 // Basta il comune: l'indirizzo non serve, e non va dato. Al servizio dei tempi arrivano solo le coordinate del centro.
@@ -72,7 +73,8 @@ async function tempi(da, punti) {
 }
 
 (async () => {
-  const a = argomenti(), detto = typeof a.da === "string" ? a.da.trim() : "", minuti = Math.round(+a.minuti || 45);
+  const a = argomenti(), detto = typeof a.da === "string" ? a.da.trim() : "", km = +a.km || 0;
+  let minuti = Math.round(+a.minuti || 45);
   if (!detto) { console.error('Indica da dove si parte, es.: node distanze.js --da "Berna" --minuti 45'); process.exit(1); }
   const dati = path.join(path.resolve(a.cartella || "."), "ricerche", "dati"), localita = await localitaUfficiali();
   const nome = /\d/.test(detto) ? "" : detto[0].toUpperCase() + detto.slice(1); // come lo scrive la persona: "Berna", non "Bern"
@@ -93,17 +95,23 @@ async function tempi(da, punti) {
   }
   const per = new Map(punti.map((p, i) => [p.cap + p.nome, durate[i] == null ? stima(lineaDAria(da, p)) : Math.round(durate[i] / 60)]));
   const t = tabelle(localita.map((l) => ({ ...l, minuti: per.get(l.cap + l.nome) })));
+  // Con un raggio la zona sono i comuni che lo toccano; lo slider parte dai minuti del più scomodo, così non ne nasconde nessuno
+  const nelRaggio = new Set(km ? localita.filter((l) => lineaDAria(da, l) <= km).map((l) => l.comune + l.cantone) : []), dentro = (c) => (km ? nelRaggio.has(c.nome + c.cantone) : c.minuti <= minuti);
+  if (km) minuti = Math.max(minuti, ...t.comuni.filter(dentro).map((c) => c.minuti));
   const prima = leggiJson(path.join(dati, "distanze.json"), {});
-  const nuovo = { da: da.nome, minuti, fonte, calcolato_il: oggi(), ...(prima.da === da.nome && prima.censimento_fino_a ? { censimento_fino_a: prima.censimento_fino_a } : {}), ...t };
+  const nuovo = { da: da.nome, minuti, ...(km && { km, cap_nel_raggio: [...new Set(localita.filter((l) => nelRaggio.has(l.comune + l.cantone)).map((l) => l.cap))] }), fonte, calcolato_il: oggi(), ...(prima.da === da.nome && prima.censimento_fino_a ? { censimento_fino_a: prima.censimento_fino_a } : {}), ...t };
+  const vicini = t.comuni.filter(dentro), cantoni = {};
+  for (const c of vicini) cantoni[c.cantone] = (cantoni[c.cantone] || 0) + 1;
+  console.log(`Entro ${km ? km + " km" : minuti + " minuti"}: ${vicini.length} comuni. ${Object.entries(cantoni).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(", ")}.`);
+
+  if (km) nuovo.scritti = vicini.map((c) => c.nome);
+  // Appena oltre il raggio (un quinto in più): ricerca.js tiene i posti adatti e lo dice, invece di scartarli in silenzio
+  if (km) { const l = localita.filter((x) => !nelRaggio.has(x.comune + x.cantone) && lineaDAria(da, x) <= km * 1.2); nuovo.poco_oltre = { cap: [...new Set(l.map((x) => x.cap))], comuni: [...new Set(l.map((x) => x.comune))] }; }
   fs.mkdirSync(dati, { recursive: true });
   fs.writeFileSync(path.join(dati, "distanze.json"), JSON.stringify(nuovo) + "\n");
 
-  const vicini = t.comuni.filter((c) => c.minuti <= minuti), cantoni = {};
-  for (const c of vicini) cantoni[c.cantone] = (cantoni[c.cantone] || 0) + 1;
-  console.log(`Entro ${minuti} minuti: ${vicini.length} comuni. ${Object.entries(cantoni).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(", ")}.`);
-
   // I luoghi scritti da questo script si aggiornano; quelli scelti o corretti dalla persona no
-  const file = path.join(dati, "ricerca.json"), filtri = leggiJson(file, {}), scritti = (x) => [...x].sort().join("|"), miei = scritti((prima.comuni || []).filter((c) => c.minuti <= prima.minuti).map((c) => c.nome));
+  const file = path.join(dati, "ricerca.json"), filtri = leggiJson(file, {}), scritti = (x) => [...x].sort().join("|"), miei = scritti(prima.scritti || (prima.comuni || []).filter((c) => c.minuti <= prima.minuti).map((c) => c.nome));
   if (!(filtri.luoghi || []).length || scritti(filtri.luoghi) === miei) { scriviJson(file, { ...filtri, luoghi: vicini.map((c) => c.nome) }); console.log("Comuni raggiungibili scritti in ricerca.json (luoghi)."); }
   else console.log(`In ricerca.json ci sono già ${filtri.luoghi.length} luoghi scelti a mano: non li tocco.`);
   console.log(`Ora: node censimento.js --distanza scarica le aziende di questi comuni, in tutti i cantoni raggiunti; node punteggi.js mette lo slider nel cruscotto.`);

@@ -18,41 +18,30 @@ Prima di tutto leggi `CONTESTO.md`: obiettivi, soglie di stipendio, fatti verifi
 
 ---
 
-## 2. Dove cercare
+## 2. La ricerca
 
-### Prima: il giro sulle pagine "lavora con noi"
+Si legge **tutto**, a ogni giro: tutti i portali della zona fino all'ultima pagina, i siti delle aziende in linea e le loro pagine "lavora con noi".
 
 ```
-node <cartella della skill>/scripts/giro_carriere.js --cartella <spazio di lavoro>
+node <cartella della skill>/scripts/ricerca.js --cartella <spazio di lavoro> --nuovo
 ```
 
-Legge le pagine carriere delle aziende valutate e di tutte quelle trovate dal censimento, e scrive in `ricerche/annunci/AAAA-MM-GG_carriere.md` solo le novità. I filtri stanno in `ricerche/dati/ricerca.json`. Poi:
-- apri e leggi per intero ogni annuncio in "Nuovi e in linea";
-- apri a mano le pagine con la stella in "Pagine cambiate" e "Da aprire nel browser";
-- segna `scaduto` in `dati/annunci.json` gli annunci spariti che erano già valutati.
+1. Lanciala in sottofondo e apri `ricerche/Cruscotto.html`: la barra mostra a che punto è. Se si ferma, lo stesso comando senza `--nuovo` riprende.
+2. `--da-guardare 100`: scarta dai titoli solo ciò che è chiaramente fuori (`--scarta "id id" --perche "..."`), leggi gli altri per intero.
+3. `--da-aprire`: i portali che si leggono solo nel browser di <Nome>, con il suo permesso. Poi `--letto` oppure `--non-letto` con il motivo.
+4. `--stato` dice che cosa manca, `--chiudi` scrive il riepilogo. Finché `--chiudi` rifiuta, la ricerca **non è finita** e non si dice che lo è.
 
-### Poi: i portali
+Come si fa, passo per passo: `references/automazione.md` della skill, sezione 2.
 
-Filtra sempre su **ultima settimana** (o dall'ultima scansione) e sulla regione **<regione>** (<città principali>).
+**Zona:** <comune di partenza, minuti o chilometri>. **Famiglie di ruoli:** <elenco>, salvate in `ricerche/dati/ricerca.json`.
 
-**LinkedIn Jobs**, una ricerca per ogni gruppo di parole chiave, località "<regione>", filtro "Past week":
-`https://www.linkedin.com/jobs/search/?keywords=<parole>&location=<regione>&f_TPR=r604800`
-
-| Gruppo | Parole chiave |
-|---|---|
-| <direzione principale> | <titoli come compaiono negli annunci, in tutte le lingue della regione> |
-| <seconda strada> | <...> |
-| <piano B, priorità bassa> | <...> |
-
-**Altri portali:** segui `ricerche/Aziende_target.md`. Quando trovi il link ufficiale di una pagina carriere che manca, scrivilo in `dati/aziende.json` e nel censimento (`stato_carriere` = `aggiunta a mano`).
-
-**Fuori regione (<città>, remoto):** solo ruoli che con buona probabilità pagano **almeno <soglia di trasferimento>**.
+**Fuori zona (<città>, remoto):** solo ruoli che con buona probabilità pagano **almeno <soglia di trasferimento>**.
 
 ---
 
 ## 3. Doppioni
 
-Prima di valutare un annuncio, controlla che non sia già in `ricerche/Registro_candidature.xlsx` (foglio "Candidature") né in `ricerche/dati/annunci.json`, né in una scansione precedente in `ricerche/annunci/`. Se c'è già, saltalo.
+Gli stessi annunci su più portali sono già uniti. Prima di valutarne uno, controlla che non sia già in `ricerche/Registro_candidature.xlsx` (foglio "Candidature") né in `ricerche/dati/annunci.json`, né in una scansione precedente in `ricerche/annunci/`. Se c'è già, saltalo.
 
 ---
 
@@ -88,7 +77,7 @@ Crea `ricerche/annunci/AAAA-MM-GG.md` con:
 1. **tabella A** (punteggio con la fascia, azienda, ruolo, luogo, link, stipendio stimato, cosa alza e cosa abbassa, CV preparato);
 2. **tabella B** (punteggio con la fascia, azienda, ruolo, luogo, link, il dubbio principale);
 3. **conteggio dei C** (numero e motivi principali);
-4. **copertura:** fonti controllate e non controllate, da fare la volta dopo, più quante pagine carriere sono state lette e quante no;
+4. **che cosa non è stato letto, e perché** (lo scrive `--chiudi` in `<data>_copertura.md`);
 5. per ogni A e B, il **testo completo dell'annuncio** in fondo al file.
 
 ### Per ogni match A

@@ -104,6 +104,8 @@ Il posizionamento va in testa al CV, nel titolo LinkedIn, nella presentazione da
 | Direzione | Ruolo (titoli come compaiono negli annunci, in tutte le lingue usate nella regione) | Dove ha senso | Quanto è in linea | Fascia salariale | Lacune |
 |---|---|---|---|---|---|
 
+**Le direzioni vengono da tutto ciò che la persona ha dimostrato, non dall'ultimo mestiere.** Rileggi archivio dei fatti e portfolio, e per ogni risultato chiediti chi paga per averlo: spesso è un ruolo con un altro nome. Servono la principale, la seconda strada e quelle vicine, almeno quattro in tutto: diventano le `famiglie` della ricerca (`automazione.md`, sezione 2). Con una sola, gli annunci buoni con un titolo diverso non si vedono.
+
 Più una lista **"Da evitare"** con il motivo (es. vendita a provvigione, call center, ruoli tuttofare sottopagati, ruoli a turni) e le soglie: sotto quale stipendio un ruolo non vale la candidatura, fuori da quale area solo sopra una certa cifra.
 
 ## 9. Presentazioni e risposte pronte

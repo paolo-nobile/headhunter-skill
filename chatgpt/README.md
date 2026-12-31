@@ -6,8 +6,8 @@ ChatGPT usa lo stesso formato aperto di skill di Claude ([Agent Skills](https://
 
 | Dove usi ChatGPT | Cosa fare | Cosa ottieni |
 |---|---|---|
-| **App desktop** (o Codex) | installa la skill: strada 1 | tutto, compreso il giro automatico delle pagine "lavora con noi" |
-| **Browser o telefono**, piano personale | crea un progetto: strada 2 | assessment, aziende del Ticino, punteggi, CV e lettere. Il giro automatico no |
+| **App desktop** (o Codex) | installa la skill: strada 1 | tutto, compresa la ricerca automatica su portali e pagine "lavora con noi", con la barra di avanzamento |
+| **Browser o telefono**, piano personale | crea un progetto: strada 2 | assessment, aziende del Ticino, punteggi, CV e lettere. I portali li apre ChatGPT uno per uno: è più lento, ma un conto dice che cosa manca |
 | **Browser**, piano Business, Enterprise o Edu | carica [`headhunter.skill`](../headhunter.skill) da Plugins → Skills → Add → Upload from your computer | la skill dentro ChatGPT, se il tuo amministratore lo permette |
 
 ## Strada 1: app desktop di ChatGPT o Codex
@@ -41,7 +41,7 @@ Servono Node.js 18 o più recente (oppure Python) e, per i PDF, LibreOffice.
 
 Il piano gratuito accetta 5 file per progetto: i 3 del pacchetto, il tuo CV e `CONTESTO.md`, che ChatGPT crea alla prima sessione. Quando le aziende sono scelte, `aziende_ticino.csv` e il CV si possono togliere per fare posto ad `aziende.json` e `annunci.json`.
 
-**A fine sessione** scarica `CONTESTO.md` aggiornato (e `aziende.json` e `annunci.json`, se ci sono) e sostituisci i file nel progetto. È la memoria della tua ricerca: senza, la volta dopo si riparte da capo.
+**A fine sessione** scarica `CONTESTO.md` aggiornato (e `aziende.json`, `annunci.json` e `ricerca.json`, se ci sono) e sostituisci i file nel progetto. È la memoria della tua ricerca: senza, la volta dopo si riparte da capo.
 
 ## Da sapere
 

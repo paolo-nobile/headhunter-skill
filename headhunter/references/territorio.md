@@ -24,8 +24,7 @@ territorio_pronto.js  ->  censimento.csv     le regioni già fatte, con siti e p
   o censimento.js     ->  censimento.csv     tutte le aziende, cosa fanno, dove sono (secondi)
 preseleziona.js       ->  preselezione.csv   le stesse aziende, nell'ordine che dice l'assessment (secondi)
 lettura e ricerca     ->  aziende.json       chi conta davvero, con prove e punteggio (la parte lunga)
-trova_carriere.js     ->  censimento.csv     sito e pagina "lavora con noi" delle altre (in sottofondo)
-giro_carriere.js      ->  annunci/<data>_carriere.md   solo le novità, a ogni giro
+ricerca.js            ->  trovati.json       siti e pagine "lavora con noi" delle aziende in linea, più tutti i portali (in sottofondo)
 ```
 
 Gli script stanno in `<skill>/scripts/`, richiedono Node.js 18 o più recente e nessuna installazione. `--cartella` è lo spazio di lavoro della persona.
@@ -42,7 +41,7 @@ Un comando solo: carica le aziende (è `territorio_pronto.js`, che si può lanci
 
 `censimento.js --cantone TI` resta utile una volta al mese, per le aziende nuove e quelle uscite: conserva i siti già trovati.
 
-**Prima la zona: minuti, non cantoni.** Chi abita a Berna può lavorare anche a Friburgo o a Soletta, e un censimento del solo cantone non li mostrerebbe. Chiedi due cose, se non sono già in `CONTESTO.md`: in che comune abita (basta quello, mai l'indirizzo) e quanti minuti in auto è disposta a fare **al massimo**.
+**Prima la zona: minuti, non cantoni.** Chi abita a Berna può lavorare anche a Friburgo o a Soletta, e un censimento del solo cantone non li mostrerebbe. Chiedi due cose, se non sono già in `CONTESTO.md`: in che comune abita (basta quello, mai l'indirizzo) e quanti minuti in auto è disposta a fare **al massimo** (se ragiona in chilometri: `--km 50`, in linea d'aria).
 
 ```
 node distanze.js --da "Berna" --minuti 45 --cartella <spazio>
@@ -83,9 +82,9 @@ Cercare sul web ogni iscritto sarebbe lento e inutile, e un ordine uguale per tu
 | `solo_luoghi` | `true` se la distanza è un vincolo duro: restano solo quei comuni. Altrimenti la zona dà solo qualche punto in più | `true` |
 | `settori_esclusi` | "da evitare" e vincoli etici o di salute | "Moda, lusso e gioielli" |
 | `aziende_segnalate` | rete della persona, aziende che ha già in mente | |
-| `parole_ruolo`, `parole_escluse` | ruoli target e ruoli da evitare: servono al giro degli annunci (sezione 6) | "infermier", "pflege" |
+| `famiglie`, `parole_escluse` | tutte le direzioni che il profilo regge, e i mestieri lontani: servono alla ricerca degli annunci (`automazione.md`, sezione 2) | "Assistenza domiciliare", "Formazione e tutoraggio" |
 
-**Se il mestiere esiste in molti settori** (cucina, contabilità, pulizie, marketing, informatica interna), i settori portano fuori strada: lascia vuoto `settori_preferiti` e usa `parole_attivita` per i posti dove quel mestiere si fa alle condizioni volute. Una cuoca che vuole orari diurni cerca "anzian", "ospedal", "clinic", non "ristorant". Evita le parole che stanno negli scopi di tutti, come "mense" per i ristoranti.
+**Se il mestiere esiste in molti settori** (cucina, contabilità, pulizie, marketing, informatica interna), i settori portano fuori strada: lascia vuoto `settori_preferiti` e usa `parole_attivita` per i posti dove quel mestiere si fa alle condizioni volute. Una cuoca che vuole orari diurni cerca "anzian", "ospedal", "clinic", non "ristorant". Evita le parole che stanno negli scopi di tutti, come "mense" per i ristoranti. Le parole delle `famiglie` di ruoli contano già da sole.
 
 **Poi guarda i primi 30.** Se più di un terzo non c'entra con la persona, i filtri sono sbagliati: cambiali e rilancia, sono pochi secondi. Lo script avvisa quando un settore, un comune o un'azienda segnalata non esiste nell'elenco.
 
@@ -95,7 +94,7 @@ Mostra alla persona i filtri in due righe prima di usarli: se il ponte è sbagli
 node preseleziona.js --cartella <spazio>
 ```
 
-Mette davanti chi è in linea con il profilo, poi chi dà segni di essere un datore di lavoro vero (questi segni valgono metà per chi non c'entra con il profilo). Toglie i mestieri a piccola scala (studi medici, saloni, bar, imprese di pittura), **a meno che la persona cerchi proprio lì**, e le piccole società senza nessun indizio. Usa segnali che il registro contiene senza dirlo: un **fondo di previdenza intitolato al personale** di una ditta indica molti dipendenti; **più sedi** iscritte con lo stesso nome anche; **decine di società allo stesso indirizzo** indicano di solito una fiduciaria.
+Mette davanti chi è in linea con il profilo, poi chi dà segni di essere un datore di lavoro vero (questi segni valgono metà per chi non c'entra con il profilo). Toglie i mestieri a piccola scala (studi medici, saloni, bar, imprese di pittura), **a meno che la persona cerchi proprio lì**, e le piccole società senza nessun indizio. Usa segnali che il registro contiene senza dirlo: un **fondo di previdenza intitolato al personale** di una ditta indica molti dipendenti; **più sedi** iscritte con lo stesso nome anche; **decine di società allo stesso indirizzo** indicano di solito una fiduciaria. Le **agenzie di collocamento** passano sempre avanti, per qualunque profilo: sono poche, e ognuna pubblica annunci di decine di aziende.
 
 **L'ordine non è un giudizio.** Il registro non dice quante persone lavorano in un'azienda: nella prova sul Ticino diverse sedi di gruppi con centinaia di dipendenti erano a metà lista. Per questo il passo successivo è leggere i nomi, tutti.
 
@@ -118,17 +117,17 @@ Meglio 60 aziende con dati solidi che 300 con stime. Alla persona mostra la sche
 
 ## 5. Siti e pagine carriere in automatico
 
-Per tutte le altre lo script prova gli indirizzi più probabili costruiti dal nome, accetta solo quelli la cui pagina nomina davvero l'azienda, e cerca il link "lavora con noi", "Karriere", "jobs" e simili.
+Per tutte le altre in linea con il profilo ci pensa `ricerca.js` (`automazione.md`, sezione 2): prova gli indirizzi più probabili costruiti dal nome, accetta solo quelli la cui pagina nomina davvero l'azienda, e cerca il link "lavora con noi", "Karriere", "jobs" e simili. In linea vuol dire settore scelto, parola nell'attività o segnalata dalla persona. Per cercare anche le altre, o un settore solo:
 
 ```
-node trova_carriere.js --cartella <spazio> --preselezione --limite 2000 --minuti 60
+node trova_carriere.js --cartella <spazio> --preselezione
 node trova_carriere.js --cartella <spazio> --settori "Farmaceutica e biotecnologie,Tecnologia medica"
 ```
 
-- **Tempi:** circa 40 aziende al minuto, cioè 2'000 in poco meno di un'ora. Va lasciato in sottofondo; se si interrompe, riparte da dov'era.
+- **Tempi:** circa 40 aziende al minuto, la prima volta. Poi restano solo le nuove. Se si interrompe, riparte da dov'era.
 - **Il ritmo è limitato apposta** (4 connessioni nuove al secondo, dopo una riserva iniziale). Un modem di casa ne accetta qualche centinaio, poi comincia a rifiutarle: i siti sembrano spenti, il risultato è falso e la rete di casa rallenta per tutti. Non alzare il limite e non avviare due copie insieme.
-- **`siti.csv` è il file da tenere in Git:** contiene solo le aziende già controllate, con sito, pagina "lavora con noi" e note, e si aggiorna da solo a ogni giro. `censimento.csv` è troppo grande e resta sul computer. Se manca (altro computer, sessione nel cloud) `giro_carriere.js` e `punteggi.js` lavorano con `siti.csv`, e `censimento.js` riprende da lì i siti già trovati: la ricerca non si rifà da capo.
-- **Mentre gira, non aprire `censimento.csv` con Excel:** lo script riscrive il file ogni 45 secondi.
+- **`siti.csv` è il file da tenere in Git:** contiene solo le aziende già controllate, con sito, pagina "lavora con noi" e note. `censimento.csv` è troppo grande e resta sul computer; se manca, `censimento.js` riprende da `siti.csv` i siti già trovati.
+- **Mentre gira, non tenere aperti `censimento.csv` e `siti.csv` in Excel:** lo script li riscrive. Se ne trova uno aperto aspetta, avvisa e continua.
 
 | `stato_sito` | Significa |
 |---|---|
@@ -143,20 +142,10 @@ Un'azienda può usare un dominio che non somiglia al nome del registro, o avere 
 
 ## 6. Il giro sulle pagine carriere
 
-```
-node giro_carriere.js --cartella <spazio>
-```
+Fa parte di `ricerca.js`. Legge le pagine delle aziende valutate e poi quelle del censimento, riconosce i sistemi di candidatura più diffusi (Greenhouse, Lever, SmartRecruiters, Recruitee, Workable, Personio, Ashby, Teamtailor, Workday) e i dati strutturati degli annunci, e si ricorda cosa ha già visto. Gli annunci trovati entrano nella stessa lista di quelli dei portali. In più scrive `ricerche/annunci/<data>_carriere.md`, dove contano due parti:
 
-Prima compila `ricerche/dati/ricerca.json`: `parole_ruolo` (pezzi di titolo in tutte le lingue della regione, dai ruoli target), `parole_escluse` (stage, professioni lontane), `luoghi`, `settori_esclusi`.
-
-Legge le pagine delle aziende valutate e poi quelle del censimento, riconosce i sistemi di candidatura più diffusi (Greenhouse, Lever, SmartRecruiters, Recruitee, Workable, Personio, Ashby, Teamtailor, Workday) e i dati strutturati degli annunci, e si ricorda cosa ha già visto. Il file `ricerche/annunci/<data>_carriere.md` contiene:
-
-- **Nuovi e in linea:** da aprire, leggere per intero e valutare. Lo script guarda solo il titolo: non dare mai un punteggio da qui;
 - **Spariti:** annunci chiusi. Se la persona si era candidata, è il momento di un sollecito; se era tra i valutati, segna `scaduto`;
-- **Pagine cambiate** e **da aprire nel browser:** pagine senza titoli riconoscibili. Apri quelle delle aziende valutate (★);
-- **Copertura:** errori, siti che vietano la lettura automatica, pagine non lette per tempo. Riportala alla persona: un giro che ha saltato metà delle pagine non è "nessuna novità".
-
-Al primo giro risulta tutto nuovo. Dal secondo restano solo le novità. Fa parte della scansione: vedi `automazione.md`.
+- **Pagine cambiate** e **da aprire nel browser:** pagine senza titoli riconoscibili. Quelle in linea con il profilo compaiono in `ricerca.js --da-aprire`.
 
 **Solo lettura.** Gli script leggono pagine pubbliche, rispettano `robots.txt`, non compilano moduli, non accedono a nulla e non si candidano. Non modificarli per aggirare un blocco.
 

@@ -1,4 +1,4 @@
-# Classifica – 2026-12-22
+# Classifica – 2026-12-30
 
 File generato da `punteggi.js`: non modificarlo a mano. I voti stanno in `ricerche/dati/`, i pesi in `ricerche/dati/criteri.json`. Tra parentesi l'intervallo in cui può muoversi il punteggio, vista la parte stimata o mancante.
 

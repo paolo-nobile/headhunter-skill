@@ -1,8 +1,9 @@
 // Per ogni azienda del censimento cerca il sito ufficiale, cosa dice di fare e la pagina "lavora con noi".
 // Uso: node trova_carriere.js [--cartella <spazio>] [--settori "A,B"] [--comuni "X,Y"] [--tipi "operativa,..."]
-//      [--limite 500] [--minuti 9] [--insieme 12] [--rifai] [--preselezione]
+//      [--limite 500] [--minuti N] [--insieme 12] [--rifai] [--preselezione]
 // --preselezione controlla solo le aziende di preselezione.csv, in quell'ordine (consigliato: vedi preseleziona.js)
-// Si può interrompere e rilanciare: riparte da dove era arrivato. Le aziende controllate finiscono anche in siti.csv,
+// Con --preselezione --affini solo quelle in linea con il profilo (segnalate, del settore o con l'attività giusta): è la scelta di ricerca.js (--primi N: solo le prime N).
+// Senza --minuti va avanti fino alla fine. Si può interrompere e rilanciare: riparte da dove era arrivato. Le aziende controllate finiscono anche in siti.csv,
 // il file piccolo da tenere in Git.
 //
 // Come trova il sito: prova gli indirizzi più probabili costruiti dal nome (nome.ch, nome.com, ...) e accetta
@@ -10,12 +11,12 @@
 //   confermato  la pagina riporta il nome e il comune, il CAP o il numero IDI dell'azienda
 //   probabile   la pagina riporta il nome e la Svizzera (o un +41), ma non il comune: da guardare
 //   dubbio      stesso nome ma nessun legame con la Svizzera: spesso è un omonimo estero
-//   non raggiunto il sito c'è ma non ha risposto: si ritenta da solo in un altro giorno
+//   non raggiunto il sito c'è ma non ha risposto: alla fine del giro si riprova con più pazienza, poi in un altro giorno
 //   non trovato nessun indirizzo convincente: NON vuol dire che il sito non esista
 const { Resolver } = require("dns").promises;
 const path = require("path");
 const { argomenti, collegamenti, decodifica, eRete, entro, imposta, inParallelo, leggiCensimento, leggiCsv, normale, oggi, permesso, risponde, salvaSiti, scarica, scriviCsv, testoDaHtml } = require("./lib/comune");
-const { INDIRIZZO, linkCarriere } = require("./lib/carriere");
+const { ADULTI, inOrdine, INDIRIZZO, RIPROVATO, daRiprovare, linkCarriere } = require("./lib/carriere");
 
 const FORMA = /\b(?:in liquidazione|in liquidation|en liquidation|succursale(?: di| ticino)?.*|zweigniederlassung.*|filiale.*|succursale.*|s\.?a\.?g\.?l\.?|s\.?a\.?r\.?l\.?|s[aà]rl|gmbh|gmbh & co|ag|s\.?a\.?|ltd|limited|llc|inc|s\.?r\.?l\.?|s\.?p\.?a\.?|kg|co|sa)\b\.?/gi;
 const PARCHEGGIO = /domain (?:is )?for sale|buy this domain|dominio (?:è )?in vendita|domain kaufen|diese domain|this domain|parked|hugedomains|sedo\.com|dan\.com|under construction|sito in costruzione|coming soon|default web page|apache2? .{0,20}default|welcome to nginx|index of \/|websitecreator|website im aufbau|site en construction|diese website ist|this site is under/i;
@@ -54,17 +55,18 @@ function esiste(dominio) {
 }
 
 const pagine = new Map();
+let pazienza = 1; // al secondo tentativo si aspetta di più
 function pagina(host) {
   if (!pagine.has(host)) pagine.set(host, (async () => {
     for (const url of [`https://${host}/`, `http://${host}/`]) {
       try {
-        const si = await permesso(url);
+        const si = await permesso(url, 4000 * pazienza);
         if (si === null) { // non risponde nemmeno a robots.txt: resta da provare solo la porta senza https
           if (url.startsWith("https") && await risponde(host, 80)) continue;
           return { muta: true };
         }
         if (!si) return { vietata: true };
-        const r = await scarica(url, { timeout: 7000, massimo: 1.5e6 });
+        const r = await scarica(url, { timeout: 7000 * pazienza, massimo: 1.5e6 });
         if (r.ok && /html/i.test(r.tipo || "html")) return r;
       } catch (e) { if (eRete(e)) return { muta: true }; /* altrimenti si prova senza https */ }
     }
@@ -88,6 +90,7 @@ function riconosci(az, r, nomi) {
   // Un indirizzo che rimanda a un sito con un altro nome vale solo se il posto coincide
   const suoNome = [nomi.intero, nomi.breve].some((n) => n.split(" ").some((p) => p.length >= 3 && host.replace(/[^a-z0-9]/g, "").includes(p)));
   if (!posto && !suoNome) return null;
+  if (!posto && ADULTI.test(testo.slice(0, 5000))) return null; // un locale con lo stesso nome, da un'altra parte
   const svizzera = host.endsWith(".ch") || host.endsWith(".swiss") || /\+41|0041|\b(?:svizzera|schweiz|suisse|switzerland|swiss|ticino|lugano)\b/i.test(testo);
   const meta = /<meta[^>]+(?:name|property)=["'](?:og:)?description["'][^>]*>/i.exec(r.testo);
   const descr = meta ? decodifica((/content=(?:"([^"]*)"|'([^']*)')/i.exec(meta[0]) || []).slice(1).find(Boolean) || "") : "";
@@ -145,28 +148,39 @@ async function esamina(az) {
   const settori = elenco(a.settori), comuni = elenco(a.comuni);
   // Anche "veicoli" e "solo recapito" si controllano: tra loro si nascondono sedi di gruppi veri
   const tipi = elenco(a.tipi) || ["operativa", "associazione", "solo recapito c o", "veicolo"];
+  const scelte = a.preselezione && !a.tipi; // le ha già scelte preseleziona.js, ditte individuali comprese: qui non se ne scarta nessuna, o la ricerca non si chiude mai
   const ordine = (r) => tipi.indexOf(normale(r.tipo));
   const grande = (r) => (["SA", "Ente di diritto pubblico", "Fondazione", "Cooperativa", "Succursale svizzera", "Succursale estera"].includes(r.forma) ? 1 : 0); // prima le forme che di solito assumono
-  let coda = righe.filter((r) => tipi.includes(normale(r.tipo)) && r.stato_carriere !== "aggiunta a mano" && r.settore !== "Previdenza e fondi" && (!settori || settori.includes(normale(r.settore))) && (!comuni || comuni.includes(normale(r.comune))) && (a.rifai || !r.controllato_il || (["non raggiunto", "errore di lettura"].includes(r.stato_sito) && r.controllato_il < oggi())))
+  let coda = righe.filter((r) => (scelte || tipi.includes(normale(r.tipo))) && r.stato_carriere !== "aggiunta a mano" && r.settore !== "Previdenza e fondi" && (!settori || settori.includes(normale(r.settore))) && (!comuni || comuni.includes(normale(r.comune))) && (a.rifai || !r.controllato_il || daRiprovare(r) || (["non raggiunto", "errore di lettura"].includes(r.stato_sito) && r.controllato_il < oggi())))
     .sort((x, y) => ordine(x) - ordine(y) || grande(y) - grande(x));
   if (a.preselezione) {
-    const posto = new Map(leggiCsv(path.join(path.dirname(file), "preselezione.csv")).map((r, i) => [r.uid, i]));
+    const pre = leggiCsv(path.join(path.dirname(file), "preselezione.csv")), posto = new Map((a.affini ? inOrdine(pre) : pre).slice(0, +a.primi || Infinity).map((r, i) => [r.uid, i]));
     coda = coda.filter((r) => posto.has(r.uid)).sort((x, y) => posto.get(x.uid) - posto.get(y.uid));
   }
   const totale = coda.length;
   if (a.limite) coda = coda.slice(0, +a.limite);
-  const fine = Date.now() + (+a.minuti || 9) * 60000;
-  console.log(`Da controllare: ${totale}. In questo giro: fino a ${coda.length}, al massimo ${a.minuti || 9} minuti.`);
+  const fine = +a.minuti ? Date.now() + a.minuti * 60000 : Infinity;
+  console.log(`Da controllare: ${totale}. In questo giro: fino a ${coda.length}${a.minuti ? `, al massimo ${a.minuti} minuti` : ""}.`);
   let fatte = 0, ultimo = Date.now();
   const insieme = imposta(a.insieme);
-  const salva = () => { scriviCsv(file, righe, colonne); salvaSiti(path.dirname(file), righe); };
-  await inParallelo(coda, insieme * 2, async (az) => {
+  // I due file si salvano ognuno per conto suo: se uno è aperto in Excel, il lavoro fatto resta nell'altro e la lettura va avanti
+  const salva = (ultima) => { for (const f of [() => salvaSiti(path.dirname(file), righe), () => scriviCsv(file, righe, colonne)]) try { f(); } catch (e) { if (e.code !== "APERTO") throw e; console.warn(e.message + (ultima ? " Poi rilancia." : " Intanto continuo.")); } };
+  const una = async (az, tempo) => {
     if (Date.now() > fine) return;
-    try { await entro(60000, esamina(az)); } catch { az.controllato_il = oggi(); az.stato_sito = "errore di lettura"; az.stato_carriere = "da cercare a mano"; }
-    fatte++;
-    if (Date.now() - ultimo > 45000) { ultimo = Date.now(); salva(); console.log(`  ${fatte} controllate...`); }
-  });
-  salva();
+    try { await entro(tempo, esamina(az)); } catch { az.controllato_il = oggi(); az.stato_sito = "errore di lettura"; az.stato_carriere = "da cercare a mano"; }
+    if (pazienza > 1 && daRiprovare(az)) az.stato_carriere = RIPROVATO;
+    if (!daRiprovare(az)) fatte++; // chi non ha risposto non è ancora fatto
+    if (Date.now() - ultimo > 20000) { ultimo = Date.now(); salva(); console.log(`  ${fatte} controllate...`); }
+  };
+  await inParallelo(coda.filter((r) => !daRiprovare(r)), insieme * 2, (az) => una(az, 60000));
+  // Con molte letture insieme qualche sito tace per il traffico, non perché è spento: alla fine si riprovano tutti, con meno fretta
+  const mute = coda.filter(daRiprovare);
+  if (mute.length && Date.now() < fine) {
+    console.log(`Secondo tentativo per ${mute.length} siti che non hanno risposto.`);
+    pazienza = 2; for (const [h, p] of pagine) if ((await p)?.muta) pagine.delete(h);
+    await inParallelo(mute, insieme, (az) => una(az, 150000));
+  }
+  salva(true);
   const viste = coda.filter((r) => r.controllato_il);
   const n = (f) => viste.filter(f).length;
   console.log(`Controllate ${fatte}. Siti confermati ${n((r) => r.stato_sito === "confermato")}, probabili ${n((r) => r.stato_sito === "probabile")}, dubbi ${n((r) => r.stato_sito === "dubbio")}, non raggiunti ${n((r) => r.stato_sito === "non raggiunto")}, non trovati ${n((r) => r.stato_sito === "non trovato")}. Pagine carriere trovate: ${n((r) => r.carriere)}.`);

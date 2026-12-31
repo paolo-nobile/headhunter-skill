@@ -20,4 +20,8 @@ mappa = {h.normale(x["nome"]): x for x in aziende}
 annunci = [h.valuta(x, criteri["annunci"], mappa) for x in domande["annunci"]]
 regole = h.leggi_regole(domande["contesto"])
 documenti = [[[p["dove"], p["parola"]] for p in h.problemi(d["dati"], regole)] for d in domande["documenti"]]
-pathlib.Path(sys.argv[2]).write_text(json.dumps({"aziende": list(map(esito, aziende)), "annunci": list(map(esito, annunci)), "documenti": documenti}, ensure_ascii=False), encoding="utf-8")
+ricerche = []
+for t in domande["ricerche"]:
+    s, q = h.stato(t), h.coda(t)
+    ricerche.append([s, h.riga(s), [x["id"] for x in q["da"]], q["scartate"], q["parola"], [h.chiavi(x) for x in t["trovati"].values()]])
+pathlib.Path(sys.argv[2]).write_text(json.dumps({"aziende": list(map(esito, aziende)), "annunci": list(map(esito, annunci)), "documenti": documenti, "ricerche": ricerche}, ensure_ascii=False), encoding="utf-8")

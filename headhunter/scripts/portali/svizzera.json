@@ -1,0 +1,45 @@
+{
+  "_leggimi": "I portali da leggere in ogni ricerca. Fonti dell'elenco: berufsberatung.ch, orientamento.ch e orientation.ch (Cercare un impiego), controllate il 30.12.2026. \"motore\" dice come si legge; \"browser\" vuol dire che il sito non accetta letture automatiche e si apre nel browser della persona. \"cantoni\" limita un portale regionale: se la zona non li tocca, il portale si salta. Per un altro paese: un file con gli stessi campi.",
+  "portali": [
+    { "id": "job-room", "nome": "Job-Room (uffici di collocamento)", "tipo": "generale", "motore": "jobroom", "url": "https://www.job-room.ch" },
+    { "id": "jobs.ch", "nome": "jobs.ch", "tipo": "generale", "motore": "jobcloud", "url": "https://www.jobs.ch/en/vacancies/" },
+    { "id": "jobup.ch", "nome": "jobup.ch", "tipo": "generale", "motore": "jobcloud", "url": "https://www.jobup.ch/en/jobs/" },
+    { "id": "jobscout24.ch", "nome": "JobScout24", "tipo": "generale", "motore": "schema", "cerca": "https://www.jobscout24.ch/de/jobs/?term={q}&location=kanton-{cantone}&page={p}" },
+    { "id": "topjobs.ch", "nome": "topjobs.ch (e alpha.ch)", "tipo": "generale", "motore": "next", "url": "https://www.topjobs.ch" },
+    { "id": "jobwinner.ch", "nome": "jobwinner.ch", "tipo": "generale", "motore": "next", "url": "https://www.jobwinner.ch" },
+    { "id": "confederazione", "sito": "https://jobs.admin.ch", "nome": "Confederazione (jobs.admin.ch)", "tipo": "generale", "motore": "prospective", "url": "https://ohws.prospective.ch/public/v1/medium/1000626/jobs" },
+    { "id": "publicjobs.ch", "nome": "publicjobs.ch (enti pubblici e fondazioni)", "tipo": "generale", "motore": "elenco", "cerca": "https://publicjobs.ch/jobs/{cantone}?page={p}", "annuncio": "publicjobs\\.ch/jobs/[a-z-]+/[a-z-]+/\\d+" },
+
+    { "id": "tuttojob.ch", "nome": "tuttojob.ch", "tipo": "regionale", "cantoni": ["TI", "GR"], "motore": "elenco", "cerca": "https://www.tuttojob.ch/search/?days=30&page={p}", "annuncio": "tuttojob\\.ch/job/" },
+    { "id": "carriera.ch", "nome": "carriera.ch", "tipo": "regionale", "cantoni": ["TI", "GR"], "motore": "elenco", "primo": 0, "giorni": 60, "parziale": "tiene online anche annunci di anni fa: letti quelli degli ultimi 60 giorni", "cerca": "https://www.carriera.ch/cgi-bin/annunci_offerte_lavoro.cgi?job_page={p}&job_category=ALL&sort_date=&sort_title=&sort_company=&sort_city=&city=", "annuncio": "offerta\\.cgi\\?job_id=\\d+" },
+    { "id": "jobs.esperto.ch", "nome": "jobs.esperto.ch", "tipo": "regionale", "cantoni": ["TI"], "motore": "elenco", "cerca": "https://jobs.esperto.ch/offerte-di-lavoro/ticino", "annuncio": "/offerte-di-lavoro/ticino/lavoro/", "parziale": "mostra solo le ultime 50 offerte" },
+    { "id": "e-lavoro.ch", "nome": "e-lavoro.ch (AITI)", "tipo": "regionale", "cantoni": ["TI"], "browser": "https://e-lavoro.ch/offerte", "perche": "la pagina delle offerte si compone nel browser" },
+    { "id": "zueri.jobs", "nome": "Züri.Jobs", "tipo": "regionale", "cantoni": ["ZH"], "motore": "elenco", "cerca": "https://www.zueri.jobs/jobs?page={p}", "annuncio": "zueri\\.jobs/jobs/\\d+-" },
+    { "id": "ostjob.ch", "nome": "ostjob.ch", "tipo": "regionale", "cantoni": ["SG", "TG", "AR", "AI", "SH", "ZH", "GL"], "motore": "elenco", "cerca": "https://www.ostjob.ch/job/suche-{q}", "seguente": true, "annuncio": "ostjob\\.ch/job/[^/?#]+/\\d+" },
+    { "id": "zentraljob.ch", "nome": "zentraljob.ch", "tipo": "regionale", "cantoni": ["LU", "ZG", "SZ", "UR", "OW", "NW", "AG", "ZH"], "motore": "elenco", "cerca": "https://www.zentraljob.ch/job/suche-{q}", "seguente": true, "annuncio": "zentraljob\\.ch/job/[^/?#]+/\\d+" },
+    { "id": "suedostschweizjobs.ch", "nome": "suedostschweizjobs.ch", "tipo": "regionale", "cantoni": ["GR", "GL", "SG"], "motore": "elenco", "cerca": "https://www.suedostschweizjobs.ch/job/suche-{q}", "seguente": true, "annuncio": "suedostschweizjobs\\.ch/job/[^/?#]+/\\d+" },
+
+    { "id": "jobs.nzz.ch", "nome": "NZZ Jobs (specialisti e quadri)", "tipo": "settore", "motore": "elenco", "cerca": "https://jobs.nzz.ch/job/suche-{q}", "seguente": true, "annuncio": "jobs\\.nzz\\.ch/job/[^/?#]+/\\d+" },
+    { "id": "medienjobs.ch", "nome": "medienjobs.ch (comunicazione, marketing, media)", "tipo": "settore", "motore": "elenco", "cerca": "https://medienjobs.ch/page/{p}/", "annuncio": "medienjobs\\.ch/(?!arbeitgeber|arbeitsort|stellen|service|page|content|comments)[^/]+/[^/?#]{6,}/" },
+    { "id": "ictjobs.ch", "nome": "ictjobs.ch (informatica)", "tipo": "settore", "motore": "elenco", "cerca": "https://ictjobs.ch/page/{p}/", "annuncio": "ictjobs\\.ch/(?!arbeitgeber|arbeitsort|stellen|service|page|content|comments)[^/]+/[^/?#]{6,}/" },
+    { "id": "ictcareer.ch", "nome": "ictcareer.ch (informatica)", "tipo": "settore", "motore": "next", "url": "https://www.ictcareer.ch" },
+    { "id": "itjobs.ch", "nome": "itjobs.ch (informatica)", "tipo": "settore", "browser": "https://www.itjobs.ch/jobs?q={q}", "perche": "il sito chiede ai programmi di non leggere la ricerca" },
+    { "id": "financejobs.ch", "nome": "financejobs.ch (finanza)", "tipo": "settore", "motore": "next", "url": "https://www.financejobs.ch" },
+    { "id": "ingjobs.ch", "nome": "ingjobs.ch (ingegneria e tecnica)", "tipo": "settore", "motore": "next", "url": "https://www.ingjobs.ch" },
+    { "id": "jobs4sales.ch", "nome": "jobs4sales.ch (vendita)", "tipo": "settore", "motore": "next", "url": "https://www.jobs4sales.ch" },
+    { "id": "medtalents.ch", "nome": "medtalents.ch (sanità)", "tipo": "settore", "motore": "next", "url": "https://www.medtalents.ch" },
+    { "id": "sozjobs.ch", "nome": "sozjobs.ch (sociale e sanità)", "tipo": "settore", "motore": "elenco", "cerca": "https://www.sozjobs.ch/suche?searchterm={q}&page={p}", "annuncio": "sozjobs\\.ch/job/" },
+    { "id": "kampajobs.ch", "nome": "kampajobs.ch (organizzazioni non profit)", "tipo": "settore", "motore": "elenco", "primo": 0, "cerca": "https://www.kampajobs.ch/jobs?page={p}", "annuncio": "kampajobs\\.ch/job/", "dopo": true },
+    { "id": "myscience.ch", "nome": "myScience (ricerca e università)", "tipo": "settore", "motore": "elenco", "cerca": "https://www.myscience.ch/it/jobs/search", "parziale": "mostra solo le ultime offerte", "annuncio": "myscience\\.ch/(?:[a-z]{2}/)?jobs/id\\d+" },
+    { "id": "efinancialcareers.ch", "nome": "eFinancialCareers (finanza)", "tipo": "settore", "motore": "elenco", "cerca": "https://www.efinancialcareers.ch/jobs?q={q}&page={p}", "annuncio": "efinancialcareers\\.ch/jobs-Schweiz-.*id\\d+" },
+
+    { "id": "linkedin", "nome": "LinkedIn", "tipo": "generale", "browser": "https://www.linkedin.com/jobs/search/?keywords={q}&location={luogo}&sortBy=DD", "perche": "serve l'accesso della persona e il sito vieta i programmi automatici: si legge a ritmo umano, al massimo 40 annunci aperti per sessione" },
+    { "id": "indeed", "nome": "Indeed", "tipo": "generale", "browser": "https://ch.indeed.com/jobs?q={q}&l={luogo}&sort=date", "perche": "blocca le letture automatiche" },
+    { "id": "jobagent.ch", "nome": "jobagent.ch (raccoglie annunci dai siti delle aziende)", "tipo": "generale", "browser": "https://www.jobagent.ch/search?terms={q}", "perche": "blocca le letture automatiche" },
+    { "id": "jobchannel", "nome": "JobChannel (una sessantina di portali di mestiere)", "tipo": "settore", "browser": "https://www.jobchannel.ch/", "perche": "blocca le letture automatiche: apri il portale del mestiere giusto e aggiungi /search?provinces=TI (la sigla del cantone); l'elenco è su orientamento.ch" },
+    { "id": "careerjet.ch", "nome": "Careerjet (raccoglie annunci da altri portali)", "tipo": "generale", "browser": "https://www.careerjet.ch/stellenangebote?s={q}&l={luogo}", "perche": "blocca le letture automatiche" },
+    { "id": "jooble", "nome": "Jooble (raccoglie annunci da altri portali)", "tipo": "generale", "browser": "https://ch.jooble.org/SearchResult?ukw={q}&rgns={luogo}", "perche": "blocca le letture automatiche" },
+    { "id": "xing", "nome": "Xing", "tipo": "generale", "browser": "https://www.xing.com/jobs/search?keywords={q}&location={luogo}", "perche": "il sito chiede ai programmi di non leggere la ricerca" },
+    { "id": "hotelcareer.ch", "nome": "Hotelcareer (alberghi e ristorazione)", "tipo": "settore", "browser": "https://www.hotelcareer.ch/", "perche": "blocca le letture automatiche" }
+  ]
+}

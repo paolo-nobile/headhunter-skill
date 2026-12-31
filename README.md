@@ -1,6 +1,6 @@
 # Headhunter – a job-search skill for Claude and ChatGPT
 
-**EN** · An AI skill (Claude Code, Claude apps, ChatGPT desktop, Codex, and a [version for ChatGPT in the browser](chatgpt/README.md)) that runs a job search the way a top executive-search consultant would, working *for the candidate*: assessment, achievement mining, positioning, local company mapping with 1–100 scores, tailored CVs and an automated job-ad scan.
+**EN** · An AI skill (Claude Code, Claude apps, ChatGPT desktop, Codex, and a [version for ChatGPT in the browser](chatgpt/README.md)) that runs a job search the way a top executive-search consultant would, working *for the candidate*: assessment, achievement mining, positioning, local company mapping with 1–100 scores, tailored CVs and a complete job-ad search across every main job board.
 **IT** · Una skill per Claude e ChatGPT che conduce una ricerca di lavoro come un headhunter di alto livello che lavora *per il candidato*.
 
 **▶ [Come si usa, in 39 secondi](https://cdn.jsdelivr.net/gh/paolo-nobile/headhunter-skill@main/esempi/come-si-usa.mp4)** · *How it works, in 39 seconds (video in Italian, invented data)*
@@ -23,7 +23,7 @@
 | 4. Strengths and positioning | skills matrix, strengths backed by independent evidence, work-style profile, distinctive positioning, ready-to-learn pitches |
 | 5. Local market map | a **census of every registered company** in the region (what it does, website, "work with us" page), then a **1–100 score** for the ones that matter |
 | 6. Documents | ATS-friendly CVs and cover letters (`.docx` + `.pdf`) generated from one source of truth, LinkedIn brief, interview prep |
-| 7. Automation | twice-weekly read-only scan of job boards **and of the companies' own careers pages**, a 1–100 match score for every ad, CVs pre-built for the best matches, monthly application tracker |
+| 7. Automation | a **complete** read-only search of every main job board **and of the companies' own careers pages**, with a live progress bar, a 1–100 match score for every ad worth reading, CVs pre-built for the best matches, monthly application tracker |
 
 ### Scores you can open and argue with
 
@@ -35,11 +35,22 @@ Companies and job ads get a score from 1 to 100, and every score opens into the 
 - **Claude votes, code computes.** Every vote needs evidence; the total is always calculated by the script, so two ads read weeks apart stay comparable.
 - **It shows what it doesn't know.** Missing data widens the range (*64, 43–87*) instead of being guessed; a missing must-have caps the score, however good the rest is, and missing the core one (the years in that very function) sends the ad to the discard pile, as a recruiter would.
 
+### It doesn't stop at the first page
+
+The great job is often on page nine, under a title you would not have typed. So the default search is the full one:
+
+- **37 Swiss job boards**, general, regional and by sector, from Job-Room to the small ones. 27 are read automatically, page after page, to the last. The other 10 don't allow it or need a login: the assistant asks to open them in your own browser, or lists them as not read.
+- **All the roles your profile can carry**, not just your last job title: at least four families, taken from the assessment and the portfolio.
+- **A progress bar in the dashboard** that moves while it works, plus a "Trovati" (found) tab with every ad seen and what happened to it, including the discarded ones and why.
+- **It can't say "done" too early.** The script refuses to close a search while a page, a company or an ad is still unread, and what could not be read is listed with the reason.
+
+The first run takes hours, because it also looks up the websites of the companies in your field. It runs in the background and picks up where it stopped.
+
 ### Every company in the region, not just the famous ones
 
 The region is measured in minutes, not in borders: say which town you live in, and a **travel slider** in the dashboard hides everything that is too far by car.
 
-For Switzerland, one command downloads all the companies of a canton from the open commercial register, a second one removes the obviously irrelevant ones, then Claude researches and scores the ones that matter (in parallel, if you want), a script looks for the other websites and careers pages, and another reads those pages at every scan and reports **only what is new**. **Ticino is already done:** [the operating companies of the canton](dati/ticino/README.md) with sector, activity, website and careers page, free to use. The list holds facts, not ratings, and is the same for everyone; the order and the scores come from each person's own assessment. No dependencies, public pages only, `robots.txt` respected, and a steady pace that a home connection can take. For other countries the guide explains which open registers to look for.
+For Switzerland, one command downloads all the companies of a canton from the open commercial register, a second one removes the obviously irrelevant ones, then Claude researches and scores the ones that matter (in parallel, if you want), and the search above finds the other websites and careers pages and reads them every time. **Ticino is already done:** [the operating companies of the canton](dati/ticino/README.md) with sector, activity, website and careers page, free to use. The list holds facts, not ratings, and is the same for everyone; the order and the scores come from each person's own assessment. No dependencies, public pages only, `robots.txt` respected, and a steady pace that a home connection can take. For other countries the guide explains which open registers to look for.
 
 ### What makes it different
 
@@ -80,7 +91,7 @@ Then, in an empty folder, ask Claude: *"Use the headhunter skill: I want to star
 
 ### Cosa fa
 
-Sette fasi, ognuna con la sua guida: intake e assessment in stile executive search, scavo dei risultati che la persona dà per scontati, portfolio, forze e posizionamento, mappa delle aziende della regione, CV e lettere su misura, scansione automatica degli annunci con registro delle candidature.
+Sette fasi, ognuna con la sua guida: intake e assessment in stile executive search, scavo dei risultati che la persona dà per scontati, portfolio, forze e posizionamento, mappa delle aziende della regione, CV e lettere su misura, ricerca completa degli annunci con registro delle candidature.
 
 ### Punteggi e territorio
 
@@ -89,7 +100,17 @@ Sette fasi, ognuna con la sua guida: intake e assessment in stile executive sear
 - **Tutte le aziende del territorio:** in Svizzera il censimento parte dal registro di commercio. Un prefiltro toglie quelle chiaramente fuori, Claude valuta quelle che contano e uno script cerca sito e pagina "lavora con noi" delle altre.
 - **Quanto sei disposto a viaggiare?** Dici il comune in cui abiti e nel cruscotto muovi uno slider in minuti d'auto: aziende e annunci troppo lontani spariscono. Il censimento segue i minuti, non i confini cantonali: da Berna arriva anche a Friburgo e Soletta.
 - **Il Ticino è già pronto:** [`dati/ticino/`](dati/ticino/README.md). Sono dati uguali per tutti, senza voti: l'ordine delle aziende e i punteggi nascono dall'assessment di ogni persona.
-- **Il giro degli annunci passa anche da lì,** non solo dai portali, e segnala solo le novità.
+
+### La ricerca non si ferma alla prima pagina
+
+Il posto giusto spesso è a pagina nove, con un titolo che non avresti scritto. Per questo la ricerca normale è quella completa:
+
+- **37 portali svizzeri,** generali, regionali e di settore, da Job-Room ai più piccoli. 27 si leggono da soli fino all'ultima pagina. Gli altri 10 non lo permettono o chiedono l'accesso: l'assistente chiede di aprirli nel tuo browser, oppure li segna come non letti.
+- **Tutti i ruoli che il tuo profilo regge,** non solo l'ultimo mestiere: almeno quattro famiglie, prese dall'assessment e dal portfolio.
+- **Una barra nel cruscotto** che si muove mentre lavora, e la scheda "Trovati" con ogni annuncio visto e che fine ha fatto, anche quelli scartati e perché.
+- **Non può dire "finito" troppo presto.** Lo script rifiuta di chiudere la ricerca finché resta una pagina, un'azienda o un annuncio da leggere. Ciò che non si è potuto leggere è elencato con il motivo.
+
+La prima volta dura ore, perché cerca anche i siti delle aziende del tuo settore. Lavora in sottofondo e riprende da dove si era fermata.
 
 ### Principi
 
@@ -123,9 +144,12 @@ headhunter/
 │   ├── censimento.js        all companies of Swiss cantons, or within those minutes, from the open register
 │   ├── preseleziona.js      orders them by the person's assessment, drops the irrelevant ones
 │   ├── schede.js            starts the cards of the chosen companies, without votes
+│   ├── ricerca.js           the complete search: every board, every page, every careers page; won't close until done
+│   ├── portali/             the job boards of a country, one file each (svizzera.json)
+│   ├── agenzie.js           licensed staffing agencies, from the federal list: read first
 │   ├── trova_carriere.js    finds their websites and careers pages
 │   ├── giro_carriere.js     reads those pages, reports only new ads
-│   └── headhunter.py        scores, ordering and documents without Node.js
+│   └── headhunter.py        scores, ordering, search ledger and documents without Node.js
 └── evals/                   test cases (run with `claude plugin eval`)
 chatgpt/                     guide and instructions for ChatGPT
 dati/ticino/                 companies of Canton Ticino: aziende.csv and a readable page

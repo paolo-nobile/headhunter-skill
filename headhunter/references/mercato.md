@@ -1,6 +1,6 @@
 # Fase 5 – Mappa del mercato locale
 
-Obiettivo: sapere dove guardare. Un elenco di portali e di aziende della regione target, ognuna con un **punteggio da 1 a 100** che dice quanto conviene cercare lì, il link alla pagina carriere e i ruoli da cercare. Il risultato sono i dati in `ricerche/dati/`, le due viste `ricerche/Cruscotto.html` e `ricerche/Classifica.md`, e `ricerche/Aziende_target.md` per portali, ruoli e frequenze.
+Obiettivo: sapere dove guardare. La zona, le famiglie di ruoli da cercare e le aziende della regione, con un **punteggio da 1 a 100** che dice quanto conviene cercare lì e il link alla pagina carriere. Il risultato sono i dati in `ricerche/dati/`, le due viste `ricerche/Cruscotto.html` e `ricerche/Classifica.md`, e `ricerche/Aziende_target.md` per portali, ruoli e frequenze.
 
 Perché: molte aziende grandi pubblicano prima, o solo, sul proprio portale carriere; molti posti locali non arrivano mai su LinkedIn; e mandare candidature a freddo nel posto sbagliato è il modo più rapido per fare centinaia di candidature e pochissimi colloqui.
 
@@ -41,7 +41,7 @@ Il registro però non dice chi ha bisogno del profilo. Per scegliere quali azien
 
 ## 3. Il punteggio delle aziende
 
-Le 30-60 aziende scelte ricevono un punteggio da 1 a 100, calcolato dallo script su 15 criteri in quattro gruppi: *hanno bisogno di te? ti conviene? come si sta dentro? riesci a entrarci?* Criteri, pesi, regole per i voti e formato dei dati sono in **`punteggi.md`: leggilo prima di dare il primo voto.**
+Le 30-60 aziende più promettenti si valutano per prime. **Le altre non si lasciano:** `ricerca.js` legge anche i loro siti, e un'azienda con un annuncio adatto si valuta quel giorno. Ognuna riceve un punteggio da 1 a 100, calcolato dallo script su 15 criteri in quattro gruppi: *hanno bisogno di te? ti conviene? come si sta dentro? riesci a entrarci?* Criteri, pesi, regole per i voti e formato dei dati sono in **`punteggi.md`: leggilo prima di dare il primo voto.**
 
 In breve:
 1. per ogni azienda raccogli le prove (sezione 7) e scrivile in `ricerche/dati/aziende.json`, con un voto da 0 a 10 e la fonte per ogni criterio;
@@ -55,19 +55,21 @@ In breve:
 
 ## 4. Portali e fonti di annunci
 
-Elenca tutte le fonti della regione, con note pratiche (filtri che funzionano, se serve un login):
+**In Svizzera l'elenco c'è già:** 37 portali in `scripts/portali/svizzera.json`, generali, regionali e di settore, con quelli che si leggono solo nel browser. `ricerca.js` sceglie quelli della zona e li legge tutti. Per escluderne uno scrivi `"portali_esclusi": { "<id>": "<motivo>" }` in `ricerca.json`; per aggiungerne uno trovato con la persona, `ricerche/dati/portali.json` con gli stessi campi.
+
+**In un altro paese** cerca i principali e crea `scripts/portali/<paese>.json` sullo stesso modello, poi `"portali_paese": "<paese>"`. Prima di usarne uno leggi il suo `robots.txt`. Copri tutti questi tipi:
 
 - portali generalisti nazionali e il più grande portale della regione;
 - portale del servizio pubblico per l'impiego (in alcuni paesi certi posti sono riservati per qualche giorno agli iscritti);
 - concorsi pubblici regionali e nazionali, università;
 - aggregatori (Indeed e simili);
 - portali di nicchia del settore (media e comunicazione, ONG, tecnologia);
-- agenzie di selezione con filtro sulla regione;
+- **agenzie di collocamento e di selezione:** anche il loro sito, non solo i portali. Gli annunci arrivano sui portali tardi, o mai. In Svizzera serve un'autorizzazione e l'elenco è pubblico: `ricerca.js` lo prende dalla SECO e le legge per prime;
 - **newsletter e giornali locali** che pubblicano posti che non sono online altrove.
 
 ## 5. Ruoli da cercare
 
-Per ogni direzione della fase 4, i titoli esatti come compaiono negli annunci, in tutte le lingue usate nella regione, con dove hanno più senso e quanto sono in linea. Questi titoli diventano le parole chiave della scansione (fase 7). Aggiungi i titoli **da evitare**, che spesso somigliano ai buoni (es. "marketing" che in realtà è vendita).
+Per ogni direzione della fase 4, i titoli esatti come compaiono negli annunci, in tutte le lingue usate nella regione, con dove hanno più senso e quanto sono in linea. Questi titoli diventano le **famiglie di ruoli** della ricerca (`automazione.md`, sezione 2). Aggiungi i titoli **da evitare**, che spesso somigliano ai buoni (es. "marketing" che in realtà è vendita).
 
 ## 6. Mercato nascosto: rete e candidature spontanee
 

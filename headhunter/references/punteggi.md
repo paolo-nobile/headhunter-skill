@@ -89,7 +89,7 @@ Per gli **anni di esperienza** contano quelli passati a fare quell'attività. Se
 
 **Lingue, titoli e qualità generiche** si copiano come gli altri, ma con un `ambito`: `"lingue"`, `"formazione"` o `"generico"` ("spirito di squadra", "ottime capacità comunicative"). Si vedono nel cruscotto e non entrano nella quota: i primi due hanno già un criterio con il loro peso, e contarli due volte alzerebbe il punteggio di chi sa le lingue ma non il mestiere; le qualità generiche le dichiara chiunque. Patente, permesso di lavoro e corsi richiesti per il mestiere (per esempio HACCP) non hanno un `ambito`: contano come gli altri requisiti. Una lingua o un titolo obbligatorio che manca del tutto fa scattare comunque il tetto.
 
-**Segna il requisito principale** con `"principale": true`: uno, al massimo due per annuncio. È quello senza cui il ruolo non si può fare, di solito gli anni o l'esperienza proprio in quella funzione ("5 anni nelle risorse umane", "campagne con budget importanti"). È la prima cosa che un recruiter controlla. Se è scoperto del tutto, l'annuncio finisce in C anche quando il resto è in ordine: lingue, Excel e lavoro di gruppo non lo compensano. Non può essere una lingua, un titolo o una qualità generica: per titoli e abilitazioni di legge c'è il tetto `requisito_eliminatorio`.
+**Segna il requisito principale** con `"principale": true`: uno, al massimo due per annuncio. È quello senza cui il ruolo non si può fare, di solito gli anni o l'esperienza proprio in quella funzione ("5 anni nelle risorse umane", "campagne con budget importanti"). È la prima cosa che un recruiter controlla. Se è scoperto del tutto, l'annuncio finisce in C anche quando il resto è in ordine: lingue, Excel e lavoro di gruppo non lo compensano. Non può essere una lingua, un titolo o una qualità generica: per titoli e abilitazioni di legge c'è il tetto `requisito_eliminatorio`. Se l'annuncio non chiede niente del genere, non segnarne nessuno: l'avviso dello script si può lasciare.
 
 Se l'annuncio non distingue, è obbligatorio ciò che sta sotto "requisiti", "profilo", "Anforderungen", "you have"; è preferenziale ciò che è introdotto da "un plus", "idealmente", "von Vorteil", "nice to have".
 
@@ -126,7 +126,10 @@ Una media nasconde i problemi gravi: un infermiere senza abilitazione può avere
 | `sotto_minimo` | 39 | `lingua_mancante` | 45 |
 | `settore_escluso` | 30 | `sotto_minimo` | 50 |
 | `non_attiva` | 5 | `ruolo_da_evitare` | 30 |
+| | | `fuori_vincolo` | 54 |
 | | | `scaduto` | 5 |
+
+`fuori_vincolo` è per una percentuale troppo bassa, orari o durata che la persona ha escluso: un 30% non sta in cima solo perché il mestiere è giusto. Pochi minuti di viaggio oltre il limite non sono un tetto: abbassano il voto della distanza, e decide la persona.
 
 Tre tetti per gli annunci scattano da soli: un requisito obbligatorio del tutto scoperto limita a **74** (quindi mai un A); il requisito **principale** del tutto scoperto limita a **54** (quindi C); meno di metà degli obbligatori coperti limita a **49**. Il cruscotto mostra sempre quanto sarebbe stato il punteggio senza il tetto.
 
